@@ -301,12 +301,12 @@ export default function GameDisplay() {
                         <div style={{background:'#0F1530', border:'1px solid #2A335A', borderRadius:14, padding:14}}>
                           <div style={label}>Respuestas</div>
                           <div style={{display:'grid', gap:8, marginTop:10}}>
-                            {(lastAnswer.answers || []).map((a:any, idx:number) => {
+                            {[...(lastAnswer.answers || [])].sort((a:any,b:any)=>(a.atMs||0)-(b.atMs||0)).map((a:any, idx:number) => {
                               const p = players.find((pl:any)=>pl.id===a.playerId);
                               return (
                                 <div key={`${a.playerId}-${idx}`} style={{display:'flex', justifyContent:'space-between', gap:10, alignItems:'center', padding:'10px 12px', borderRadius:10, background: a.isCorrect ? 'rgba(16,185,129,.12)' : 'rgba(239,68,68,.10)', border:`1px solid ${a.isCorrect ? '#34D39955' : '#F8717155'}`}}>
-                                  <div style={{fontWeight:800}}>{p?.name || a.playerId}</div>
-                                  <div style={{opacity:.9}}>{a.isCorrect ? '✅ Correcta' : '❌ Incorrecta'} · opción {a.optionId}</div>
+                                  <div style={{fontWeight:800}}>#{idx+1} {p?.name || a.playerId}</div>
+                                  <div style={{opacity:.9}}>{a.isCorrect ? '✅ Correcta' : '❌ Incorrecta'} · opción {a.optionId}{idx===0 ? ' · primero' : ''}</div>
                                 </div>
                               );
                             })}
@@ -348,12 +348,12 @@ export default function GameDisplay() {
                         <div style={{background:'#0F1530', border:'1px solid #2A335A', borderRadius:14, padding:14, marginTop:10}}>
                           <div style={label}>Respuestas</div>
                           <div style={{display:'grid', gap:8, marginTop:10}}>
-                            {(lastAnswer.answers || []).map((a:any, idx:number) => {
+                            {[...(lastAnswer.answers || [])].sort((a:any,b:any)=>(a.atMs||0)-(b.atMs||0)).map((a:any, idx:number) => {
                               const p = players.find((pl:any)=>pl.id===a.playerId);
                               return (
                                 <div key={`${a.playerId}-${idx}`} style={{display:'flex', justifyContent:'space-between', gap:10, alignItems:'center', padding:'10px 12px', borderRadius:10, background: a.isCorrect ? 'rgba(16,185,129,.12)' : 'rgba(239,68,68,.10)', border:`1px solid ${a.isCorrect ? '#34D39955' : '#F8717155'}`}}>
-                                  <div style={{fontWeight:800}}>{p?.name || a.playerId}</div>
-                                  <div style={{opacity:.9}}>{a.isCorrect ? '✅ Correcta' : '❌ Incorrecta'} · opción {a.optionId}</div>
+                                  <div style={{fontWeight:800}}>#{idx+1} {p?.name || a.playerId}</div>
+                                  <div style={{opacity:.9}}>{a.isCorrect ? '✅ Correcta' : '❌ Incorrecta'} · opción {a.optionId}{idx===0 ? ' · primero' : ''}</div>
                                 </div>
                               );
                             })}
