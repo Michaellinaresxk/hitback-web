@@ -1,0 +1,10 @@
+export type Role = 'display' | 'player' | 'gm';
+export type PlayerPresence = { playerId: string; name: string; connected: boolean };
+export type Presence = { gm: { connected: boolean }; displays: { connectedCount: number }; players: PlayerPresence[] };
+export type BuzzEntry = { playerId: string; roundId: string; receivedAtServer: number; rank: number; clientPressedAt?: number | null };
+export type PublicState = {
+  sessionId: string; roomCode: string; status: string; mode?: string; round: number;
+  players: Array<{ id: string; name: string; score: number; boardPosition: number; hype?: number; connected?: boolean; isFrozen?: boolean }>;
+  currentRound?: { roundNumber?: number; status?: string; question?: { type?: string; text?: string; options?: any[]; points?: number; icon?: string }; track?: { id?: string; title?: string; artist?: string; audioUrl?: string | null; audioSource?: string | null } } | null;
+  buzz?: { roundId: string; open: boolean; openAt: number; closeAt: number; closed: boolean; ranking: BuzzEntry[] } | null;
+};

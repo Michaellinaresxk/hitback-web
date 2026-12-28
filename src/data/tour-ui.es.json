@@ -1,0 +1,76 @@
+{
+  "tour": {
+    "acts": {
+      "act1_underground": {
+        "name": "The Underground",
+        "subtitle": "Donde todo empieza",
+        "description": "Clubs pequeños, legendarios. Noches de sudor, cerveza barata y público que no sabe que está viendo historia."
+      },
+      "act2_theBuzz": {
+        "name": "The Buzz",
+        "subtitle": "El mundo empieza a hablar",
+        "description": "Teatros medianos, primeras entrevistas, fans que te reconocen en la calle. Ya no eres un secreto."
+      },
+      "act3_goingGlobal": {
+        "name": "Going Global",
+        "subtitle": "Tu nombre cruza fronteras",
+        "description": "Arenas grandes, giras intercontinentales, riders ridículos y fans que se tatúan tu logo."
+      },
+      "act4_headliner": {
+        "name": "HEADLINER",
+        "subtitle": "Los templos sagrados",
+        "description": "Madison Square Garden. Wembley. Maracanã. Solo los más grandes tocan aquí. Tú eres uno de ellos."
+      }
+    },
+    "tileTypes": {
+      "concert": {
+        "name": "Concert",
+        "description": "Show normal. Avanzas y escuchas la historia."
+      },
+      "festival": {
+        "name": "Festival",
+        "description": "¡Festival! Avanzas y tomas una Reaction Card del mazo."
+      },
+      "rival_band": {
+        "name": "Rival Band",
+        "description": "Otra banda te reta. ¡Duel automático!"
+      },
+      "sold_out": {
+        "name": "Sold Out",
+        "description": "Show agotado. La presión es máxima. ¡Puntos dobles!"
+      }
+    },
+    "ui": {
+      "actTransition": "🎭 ¡Nuevo acto!",
+      "actTransitionMessage": "Tu banda ha llegado a {{actName}}",
+      "stopsRemaining": "{{count}} paradas hasta la gloria",
+      "progress": "Progreso del Tour",
+      "reachedFinish": "🏆 ¡LLEGASTE AL HALL OF FAME!",
+      "landingTitle": "📍 Llegaste a {{city}}",
+      "landingVenue": "🎤 {{venue}}",
+      "playerArrival": "{{player}} avanza aquí",
+      "tileTypeLabel": "Tipo: {{type}}",
+      "factLabel": "📖 ¿Sabías que...?",
+      "continueButton": "Continuar Tour",
+      "viewRouteButton": "Ver Ruta Completa",
+      "hallOfFame": {
+        "candidate": "🌟 Candidato al Hall of Fame Musical",
+        "legend": "🏆 ¡ES UNA LEYNA MUSICAL!"
+      },
+      "onTheWay": "EN CAMINO",
+      "travelingTo": "Viajando a {{city}}",
+      "arrivingAtVenue": "Aterrizando en {{venue}}",
+      "tourPass": "PASE DE TOUR",
+      "landHere": "Aterrizar aquí",
+      "skip": "Saltar",
+      "stepTravel": "Viaje",
+      "stepCity": "Ciudad",
+      "landed": "HAS ATERRIZADO EN",
+      "nowPlaying": "DESTINO",
+      "stop": "PARADA",
+      "live": "EN VIVO",
+      "worldTourTag": "WORLD TOUR",
+      "advanceReason": "Acertaste la ronda y tu banda avanza a la siguiente parada."
+    }
+  }
+}
