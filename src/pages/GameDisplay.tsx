@@ -363,9 +363,13 @@ export default function GameDisplay() {
                     </div>
                   ) : null}
                   <div style={{textAlign:'center'}}>
-                    <div style={{fontSize:72, marginBottom:12}}>🎧</div>
-                    <div style={{fontSize:36, fontWeight:900, marginBottom:10}}>Listo para la siguiente ronda</div>
-                    <div style={{opacity:.75, fontSize:20}}>Usa el celular para pasar a la siguiente ronda.</div>
+                    <div style={{fontSize:72, marginBottom:12}}>{pendingCityDecision ? '💿' : isFinished ? '🏆' : '🎧'}</div>
+                    <div style={{fontSize:36, fontWeight:900, marginBottom:10}}>
+                      {pendingCityDecision ? 'Decisión de hype pendiente' : isFinished ? 'Juego terminado' : (publicState?.status === 'playing' ? 'Listo para la siguiente ronda' : 'Listo para iniciar')}
+                    </div>
+                    <div style={{opacity:.75, fontSize:20}}>
+                      {pendingCityDecision ? 'Elige Teaser o Lanzar disco desde el celular.' : isFinished ? 'Mira el resultado final en pantalla.' : (publicState?.status === 'playing' ? 'Usa el celular para pasar a la siguiente ronda.' : 'Usa el celular para iniciar el juego.')}
+                    </div>
                   </div>
                 </div>
               )}
