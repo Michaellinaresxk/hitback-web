@@ -251,10 +251,7 @@ export default function GameDisplay() {
                   <div style={{fontSize:22, fontWeight:800}}>{publicState?.round ?? 0} · {publicState?.status || 'lobby'}</div>
                 </div>
                 <div style={{display:'flex', gap:10, alignItems:'center'}}>
-                  {!audioUnlocked && publicState?.sessionId && (
-                    <button style={{...btnPrimary, background:'#0F766E', borderColor:'#0F766E'}} onClick={unlockAudio}>🔊 Activar sonido</button>
-                  )}
-                  {audioUnlocked && <div style={pill('#14532D')}>🔊 Sonido listo</div>}
+                  {audioUnlocked ? <div style={pill('#14532D')}>🔊 Sonido listo</div> : <div style={pill('#78350F')}>🔇 Sonido pendiente</div>}
                 </div>
               </div>
 
@@ -443,6 +440,17 @@ export default function GameDisplay() {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      )}
+
+      {roomCode && !audioUnlocked && (
+        <div style={{...modalOverlay, background:'rgba(5,8,20,.94)'}} onClick={unlockAudio}>
+          <div style={{textAlign:'center', padding:30, cursor:'pointer'}}>
+            <div style={{fontSize:72}}>🔊</div>
+            <h2 style={{fontSize:44, margin:'16px 0 8px', fontWeight:900}}>Activar sonido</h2>
+            <p style={{opacity:.8, fontSize:22, margin:0}}>Toca una vez esta pantalla para habilitar el audio.</p>
+            <div style={{marginTop:12, opacity:.55, fontSize:14}}>Solo la primera vez. Después el celular controla todo.</div>
           </div>
         </div>
       )}
