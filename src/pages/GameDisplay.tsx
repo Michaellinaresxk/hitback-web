@@ -73,7 +73,6 @@ export default function GameDisplay() {
   const [creating, setCreating] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [audioUnlocked, setAudioUnlocked] = useState(false);
-  const [dismissedTourKey, setDismissedTourKey] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioTimerRef = useRef<number | null>(null);
   const AUDIO_LIMIT_MS = 8000;
@@ -181,9 +180,8 @@ export default function GameDisplay() {
   const landingTile = winnerPlayer && effectivePos > 0
     ? (winnerRoute.find((t:any) => t.position === effectivePos) || { position: effectivePos, cityId: `stop_${effectivePos}`, emoji: '🎵', act: 'tour' })
     : null;
-  const prevTile = winnerPlayer && effectivePos > 1 ? winnerRoute.find((t:any) => t.position === (effectivePos - 1)) : null;
   const tourKey = (isCorrectAnswer && isRoundResolved && winnerPlayer && effectivePos > 0) ? `${lastAnswer?.playerId}-${effectivePos}-${publicState?.round ?? 0}` : null;
-  const showTourModal = !!(isCorrectAnswer && isRoundResolved && winnerPlayer && effectivePos > 0 && tourKey && dismissedTourKey !== tourKey);
+  const showTourModal = !!(isCorrectAnswer && isRoundResolved && winnerPlayer && effectivePos > 0 && tourKey);
   if (lastAnswer) console.log('[web] render state', { correct: lastAnswer?.correct, roundResolved: lastAnswer?.roundResolved, playerId: lastAnswer?.playerId, playersCount: players.length, playerIds: players.map((p:any)=>p.id), winnerPlayer, boardPosition: winnerPlayer?.boardPosition, effectivePos, hasRoute: winnerRoute.length, landingTile, showTourModal, tourKey });
 
   const getCity = (cityId?: string) => {
@@ -192,12 +190,14 @@ export default function GameDisplay() {
     return { id: cityId, ...c };
   };
   const landingCity = getCity(landingTile?.cityId);
-  const fromCity = getCity(prevTile?.cityId);
   const actName = landingTile?.act ? ((tourUiEs as any)?.tour?.acts?.[landingTile.act]?.name || landingTile.act) : null;
   const pendingCityDecision = (publicState as any)?.pendingCityDecision || null;
   const decisionPlayer = pendingCityDecision ? players.find((p:any)=>p.id===pendingCityDecision.playerId) : null;
   const hypeRewards: number[] = ((publicState as any)?.hype?.rewards || []) as number[];
   const hypeLevel = decisionPlayer?.hype ?? 0;
+  const isFinished = publicState?.status === 'finished' || !!lastAnswer?.gameOver;
+  const rankedPlayers = [...players].sort((a:any,b:any)=>(b.score ?? 0) - (a.score ?? 0));
+  const gameWinner = rankedPlayers[0] || null;
 
   return (
     <div style={page}>
@@ -378,18 +378,24 @@ export default function GameDisplay() {
               </div>
               {players.length === 0 ? <div style={{opacity:.7, fontSize:18}}>Esperando conexión desde Expo...</div> : (
                 <div style={{display:'grid', gap:12}}>
-                  {players.map((p:any, idx:number)=>(
+                  {players.map((p:any, idx:number)=> {
+                    const pos = Number(p.boardPosition ?? 0);
+                    const pct = Math.min(100, (pos / 20) * 100);
+                    return (
                     <div key={p.id} style={playerRow(idx === 0)}>
-                      <div style={{display:'flex', alignItems:'center', gap:14}}>
+                      <div style={{display:'flex', alignItems:'center', gap:14, flex:1}}>
                         <div style={avatar}>{(p.name || '?').slice(0,1).toUpperCase()}</div>
-                        <div>
+                        <div style={{flex:1}}>
                           <div style={{fontWeight:900, fontSize:24}}>{p.name}</div>
-                          <div style={{fontSize:13, opacity:.65}}>{p.connected ? '🟢 listo' : '⚪ sin conexión'}</div>
+                          <div style={{fontSize:13, opacity:.65, marginBottom:8}}>{p.connected ? '🟢 listo' : '⚪ sin conexión'} · Parada {pos}/20</div>
+                          <div style={{height:8, background:'rgba(255,255,255,.08)', borderRadius:999, overflow:'hidden'}}>
+                            <div style={{width:`${pct}%`, height:'100%', background:'linear-gradient(90deg,#7C3AED,#E879F9)', borderRadius:999}} />
+                          </div>
                         </div>
                       </div>
-                      <div style={{fontSize:42, fontWeight:900, color:'#FDE68A'}}>{p.score ?? 0}</div>
+                      <div style={{fontSize:42, fontWeight:900, color:'#FDE68A', marginLeft:12}}>{p.score ?? 0}</div>
                     </div>
-                  ))}
+                  );})}
                 </div>
               )}
 
@@ -404,22 +410,37 @@ export default function GameDisplay() {
         </>
       )}
 
-      {showTourModal && landingTile && (
+      {showTourModal && landingTile && !isFinished && (
         <TourModal
           key={tourKey || 'tour'}
           landingTile={landingTile}
           landingCity={landingCity}
-          fromCity={fromCity}
-          prevTile={prevTile}
           actName={actName}
           winnerName={winnerName}
           pendingCityDecision={pendingCityDecision}
           decisionPlayer={decisionPlayer}
           hypeLevel={hypeLevel}
-          hypeRewards={hypeRewards}
           winnerPlayer={winnerPlayer}
-          onClose={() => setDismissedTourKey(tourKey)}
         />
+      )}
+
+      {isFinished && (
+        <div style={modalOverlay}>
+          <div style={{...modalCard, textAlign:'center', maxWidth:900}}>
+            <div style={{fontSize:72, marginBottom:8}}>🏆</div>
+            <div style={pill('#7C3AED')}>FIN DEL JUEGO</div>
+            <h2 style={{fontSize:'clamp(36px,5vw,64px)', margin:'18px 0 8px', fontWeight:900}}>{gameWinner?.name || 'Ganador'}</h2>
+            <div style={{fontSize:22, opacity:.8, marginBottom:24}}>con {gameWinner?.score ?? 0} puntos</div>
+            <div style={{display:'grid', gap:10, textAlign:'left'}}>
+              {rankedPlayers.map((p:any, i:number) => (
+                <div key={p.id} style={{display:'flex', justifyContent:'space-between', gap:12, padding:'14px 16px', borderRadius:14, background: i===0 ? 'rgba(253,230,138,.10)' : '#0F1530', border:'1px solid #2A335A'}}>
+                  <div style={{fontWeight:800}}>#{i+1} {p.name}</div>
+                  <div style={{fontWeight:900, color:'#FDE68A'}}>{p.score ?? 0} pts · parada {p.boardPosition ?? 0}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
       )}
 
       {lastError && <div style={errorBox}>{lastError}</div>}
