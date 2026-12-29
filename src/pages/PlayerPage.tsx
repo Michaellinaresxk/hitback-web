@@ -9,7 +9,7 @@ export default function PlayerPage() {
   const { t } = useI18n();
   const nav = useNavigate();
   const [search] = useSearchParams();
-  const { connected, roomCode, playerId, publicState, phase, lastError, lastAnswer } = useRoomStore();
+  const { connected, roomCode, playerId, publicState, lastError, lastAnswer } = useRoomStore();
   const [joining, setJoining] = useState(false);
   const [sending, setSending] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -177,7 +177,6 @@ export default function PlayerPage() {
                 {options.map((opt) => {
                   const isPicked = picked === opt.id;
                   const showWrong = isPicked && myAnswer && myAnswer.playerId === playerId && myAnswer.correct === false;
-                  const disabled = !canAnswer && !isPicked;
                   return (
                     <button key={opt.id} onClick={() => onAnswer(opt.id)} disabled={!canAnswer} style={{
                       ...optionBtn,

@@ -544,8 +544,8 @@ export default function GameDisplay() {
                 </div>
                 {((publicState as any)?.backstageCard || (publicState as any)?.pendingCityDecision) && (
                   <div style={{marginTop:10, fontSize:12, color:'#FCD34D', fontWeight:700}}>
-                    {(publicState as any)?.pendingCityDecision ? {t('display.pendingCity')} : ''}
-                    {(publicState as any)?.backstageCard ? {t('display.pendingBackstage')} : ''}
+                    {(publicState as any)?.pendingCityDecision ? t('display.pendingCity') : ''}
+                    {(publicState as any)?.backstageCard ? t('display.pendingBackstage') : ''}
                   </div>
                 )}
               </div>

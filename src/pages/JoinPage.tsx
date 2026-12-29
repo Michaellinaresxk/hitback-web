@@ -7,14 +7,12 @@ const API = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 type RoomInfo = { roomCode:string; sessionId:string|null; sessionBound:boolean; status:string; gmConnected:boolean; players:Array<{id:string;name:string;connected:boolean;claimed:boolean;score:number}> };
 
 export default function JoinPage() {
-  const { t } = useI18n();
   const nav = useNavigate();
   const [search] = useSearchParams();
   const { lastError } = useRoomStore();
   const [creating, setCreating] = useState(false);
   const [createdCode, setCreatedCode] = useState<string | null>(null);
   const [joinCode, setJoinCode] = useState((search.get('code') || '').toUpperCase());
-  const [role, setRole] = useState<'display'|'player'>('player');
   const [roomInfo, setRoomInfo] = useState<RoomInfo | null>(null);
   const [loadingRoom, setLoadingRoom] = useState(false);
   const [joiningId, setJoiningId] = useState<string | null>(null);
