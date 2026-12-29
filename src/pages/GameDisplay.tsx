@@ -243,6 +243,10 @@ export default function GameDisplay() {
     ? (winnerRoute.find((t:any) => t.position === effectivePos) || { position: effectivePos, cityId: `stop_${effectivePos}`, emoji: '🎵', act: 'tour' })
     : null;
   const tourKey = (isCorrectAnswer && isRoundResolved && winnerPlayer && effectivePos > 0) ? `${lastAnswer?.playerId}-${effectivePos}-${publicState?.round ?? 0}` : null;
+  const pendingCityDecision = (publicState as any)?.pendingCityDecision || null;
+  const decisionPlayer = pendingCityDecision ? players.find((p:any)=>p.id===pendingCityDecision.playerId) : null;
+  const hypeRewards: number[] = ((publicState as any)?.hype?.rewards || []) as number[];
+  const hypeLevel = decisionPlayer?.hype ?? 0;
   const pendingForWinner = !!(pendingCityDecision && winnerPlayer && pendingCityDecision.playerId === winnerPlayer.id);
   const showTourModal = !!(isCorrectAnswer && isRoundResolved && winnerPlayer && effectivePos > 0 && tourKey && (dismissedTourKey !== tourKey || pendingForWinner));
   if (lastAnswer) console.log('[web] render state', { correct: lastAnswer?.correct, roundResolved: lastAnswer?.roundResolved, playerId: lastAnswer?.playerId, playersCount: players.length, playerIds: players.map((p:any)=>p.id), winnerPlayer, boardPosition: winnerPlayer?.boardPosition, effectivePos, hasRoute: winnerRoute.length, landingTile, showTourModal, tourKey, dismissedTourKey });
@@ -254,10 +258,6 @@ export default function GameDisplay() {
   };
   const landingCity = getCity(landingTile?.cityId);
   const actName = landingTile?.act ? ((tourUiEs as any)?.tour?.acts?.[landingTile.act]?.name || landingTile.act) : null;
-  const pendingCityDecision = (publicState as any)?.pendingCityDecision || null;
-  const decisionPlayer = pendingCityDecision ? players.find((p:any)=>p.id===pendingCityDecision.playerId) : null;
-  const hypeRewards: number[] = ((publicState as any)?.hype?.rewards || []) as number[];
-  const hypeLevel = decisionPlayer?.hype ?? 0;
   const isFinished = publicState?.status === 'finished' || !!lastAnswer?.gameOver;
   const rankedPlayers = [...players].sort((a:any,b:any)=>(b.score ?? 0) - (a.score ?? 0));
   const gameWinner = rankedPlayers[0] || null;
