@@ -481,10 +481,10 @@ export default function GameDisplay() {
                   <div style={{textAlign:'center', padding:'18px 8px'}}>
                     <div style={{fontSize:64, marginBottom:10, filter:'drop-shadow(0 0 18px rgba(168,85,247,.35))'}}>{pendingCityDecision ? '🔥💿' : isFinished ? '🏆' : '🎸⚡🎤'}</div>
                     <div style={{fontSize:30, fontWeight:900, marginBottom:6, letterSpacing:.5}}>
-                      {pendingCityDecision ? 'Momento de decidir' : isFinished ? 'Fin del show' : (publicState?.status === 'playing' ? '{t('display.nextTrack')}' : '{t('display.waitingShow')}')}
+                      {pendingCityDecision ? 'Momento de decidir' : isFinished ? 'Fin del show' : (publicState?.status === 'playing' ? t('display.nextTrack') : t('display.waitingShow'))}
                     </div>
                     <div style={{opacity:.7, fontSize:15}}>
-                      {pendingCityDecision ? 'Teaser o Lanzar disco — el GM decide.' : isFinished ? 'Mira el resultado final.' : (publicState?.status === 'playing' ? '{t('display.gmNext')}' : '{t('display.waitingGm')}')}
+                      {pendingCityDecision ? 'Teaser o Lanzar disco — el GM decide.' : isFinished ? 'Mira el resultado final.' : (publicState?.status === 'playing' ? t('display.gmNext') : t('display.waitingGm'))}
                     </div>
                   </div>
                 </div>
@@ -544,8 +544,8 @@ export default function GameDisplay() {
                 </div>
                 {((publicState as any)?.backstageCard || (publicState as any)?.pendingCityDecision) && (
                   <div style={{marginTop:10, fontSize:12, color:'#FCD34D', fontWeight:700}}>
-                    {(publicState as any)?.pendingCityDecision ? '{t('display.pendingCity')}' : ''}
-                    {(publicState as any)?.backstageCard ? '{t('display.pendingBackstage')}' : ''}
+                    {(publicState as any)?.pendingCityDecision ? {t('display.pendingCity')} : ''}
+                    {(publicState as any)?.backstageCard ? {t('display.pendingBackstage')} : ''}
                   </div>
                 )}
               </div>
