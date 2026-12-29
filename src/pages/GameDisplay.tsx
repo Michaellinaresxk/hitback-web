@@ -262,6 +262,16 @@ export default function GameDisplay() {
   const rankedPlayers = [...players].sort((a:any,b:any)=>(b.score ?? 0) - (a.score ?? 0));
   const gameWinner = rankedPlayers[0] || null;
 
+  // Fallback: show city/hype modal from server pendingCityDecision (more reliable than lastAnswer)
+  const pendingRoute: any[] = (decisionPlayer && ((publicState as any)?.worldTourRoutes?.[decisionPlayer.id] || [])) || [];
+  const pendingPos = Number(pendingCityDecision?.position ?? 0);
+  const pendingLandingTile = (pendingCityDecision && pendingPos > 0)
+    ? (pendingRoute.find((t:any)=>t.position===pendingPos) || { position: pendingPos, cityId: `stop_${pendingPos}`, emoji:'🎵', act:'tour' })
+    : null;
+  const pendingLandingCity = getCity(pendingLandingTile?.cityId);
+  const pendingActName = pendingLandingTile?.act ? ((tourUiEs as any)?.tour?.acts?.[pendingLandingTile.act]?.name || pendingLandingTile.act) : null;
+  const showPendingCityModal = !!(pendingCityDecision && pendingLandingTile && !isFinished);
+
   return (
     <div style={page} className="hb-page">
       <audio ref={audioRef} preload="auto" playsInline />
@@ -516,18 +526,51 @@ export default function GameDisplay() {
         </>
       )}
 
-      {showTourModal && landingTile && !isFinished && (
+      {(publicState as any)?.backstageCard && !isFinished && (
+        <div style={modalOverlay} className="hb-modal-overlay">
+          <div style={{...modalCard, maxWidth:900}} className="hb-modal-card">
+            <div style={{marginBottom:12, display:'flex', justifyContent:'space-between', gap:10, alignItems:'center'}}>
+              <div style={{fontSize:13, letterSpacing:1.5, color:'#FCD34D', fontWeight:800}}>🎸 BACKSTAGE MOMENT</div>
+              <div style={{fontSize:12, opacity:.7}}>Resuelve para continuar</div>
+            </div>
+            <BackstageCard
+              cardType={String((publicState as any).backstageCard.cardType || '')}
+              ownerId={(publicState as any).backstageCard.playerId}
+              ownerName={players.find((p:any)=>p.id===(publicState as any).backstageCard.playerId)?.name || (publicState as any).backstageCard.playerId}
+              position={(publicState as any).backstageCard.position}
+              players={players.map((p:any)=>({id:p.id,name:p.name}))}
+              canAct={true}
+              onUse={(cardType, targetPlayerId) => {
+                const bc = (publicState as any).backstageCard;
+                if (!bc) return;
+                getSocket().emit('gm:reaction_use', { sourcePlayerId: bc.playerId, cardType, targetPlayerId: targetPlayerId || null }, (ack:any) => {
+                  if (!ack?.success) console.warn('reaction use failed', ack);
+                });
+              }}
+              onDiscard={() => {
+                const bc = (publicState as any).backstageCard;
+                if (!bc) return;
+                getSocket().emit('gm:backstage_discard', { playerId: bc.playerId }, (ack:any) => {
+                  if (!ack?.success) console.warn('discard failed', ack);
+                });
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {showPendingCityModal && pendingLandingTile && (
         <TourModal
-          key={tourKey || 'tour'}
-          landingTile={landingTile}
-          landingCity={landingCity}
-          actName={actName}
-          winnerName={winnerName}
+          key={`pending-${pendingCityDecision?.playerId}-${pendingCityDecision?.position}`}
+          landingTile={pendingLandingTile}
+          landingCity={pendingLandingCity}
+          actName={pendingActName}
+          winnerName={decisionPlayer?.name || 'Jugador'}
           pendingCityDecision={pendingCityDecision}
           decisionPlayer={decisionPlayer}
           hypeLevel={hypeLevel}
-          winnerPlayer={winnerPlayer}
-          onClose={() => { if (!(publicState as any)?.pendingCityDecision) setDismissedTourKey(tourKey); }}
+          winnerPlayer={decisionPlayer}
+          onClose={() => { /* bloqueado hasta decidir */ }}
           onCityDecision={(choice: 'teaser' | 'release') => {
             const d = (publicState as any)?.pendingCityDecision;
             if (!d) return;
@@ -536,6 +579,22 @@ export default function GameDisplay() {
               if (!ack?.success) console.warn('city decision failed', ack);
             });
           }}
+        />
+      )}
+
+      {!showPendingCityModal && showTourModal && landingTile && !isFinished && (
+        <TourModal
+          key={tourKey || 'tour'}
+          landingTile={landingTile}
+          landingCity={landingCity}
+          actName={actName}
+          winnerName={winnerName}
+          pendingCityDecision={null}
+          decisionPlayer={null}
+          hypeLevel={0}
+          winnerPlayer={winnerPlayer}
+          onClose={() => setDismissedTourKey(tourKey)}
+          onCityDecision={() => {}}
         />
       )}
 
