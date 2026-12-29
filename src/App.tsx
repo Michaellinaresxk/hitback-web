@@ -5,8 +5,11 @@ import GameDisplay from './pages/GameDisplay';
 import RulesPage from './pages/RulesPage';
 import JoinPage from './pages/JoinPage';
 import PlayerPage from './pages/PlayerPage';
+import { useI18n } from './i18n/useI18n';
+import { LANGS } from './i18n';
 
 function Layout({ children }: { children: ReactNode }) {
+  const { lang, setLang, t } = useI18n();
   return (
     <div style={shell}>
       <div style={bgGlowA} />
@@ -18,12 +21,21 @@ function Layout({ children }: { children: ReactNode }) {
             <div style={logoTag}>WORLD TOUR</div>
           </div>
         </Link>
-        <nav style={nav}>
-          <NavLink to="/" end style={({isActive}) => navLink(isActive)}>Inicio</NavLink>
-          <NavLink to="/sala" style={({isActive}) => navLink(isActive)}>TV / Sala</NavLink>
-          <NavLink to="/join" style={({isActive}) => navLink(isActive)}>Unirme</NavLink>
-          <NavLink to="/reglas" style={({isActive}) => navLink(isActive)}>Manual</NavLink>
-        </nav>
+        <div style={{display:'flex', gap:12, alignItems:'center', flexWrap:'wrap'}}>
+          <nav style={nav}>
+            <NavLink to="/" end style={({isActive}) => navLink(isActive)}>{t('nav.home')}</NavLink>
+            <NavLink to="/sala" style={({isActive}) => navLink(isActive)}>{t('nav.tv')}</NavLink>
+            <NavLink to="/join" style={({isActive}) => navLink(isActive)}>{t('nav.join')}</NavLink>
+            <NavLink to="/reglas" style={({isActive}) => navLink(isActive)}>{t('nav.manual')}</NavLink>
+          </nav>
+          <div style={{display:'flex', gap:6}}>
+            {LANGS.map(l => (
+              <button key={l.id} onClick={() => setLang(l.id)} style={{...langBtn, ...(lang===l.id?langBtnActive:{})}} title={l.label}>
+                <span style={{fontSize:14}}>{l.flag}</span> {l.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </header>
       <main style={{ position: 'relative', zIndex: 2 }}>{children}</main>
       <footer style={footer}>
@@ -54,42 +66,40 @@ const fadeUp = {
 };
 
 function HomePage() {
+  const { t } = useI18n();
   return (
     <div style={page}>
       <section style={hero} className="hb-hero">
         <div style={heroPhoto} />
         <div style={heroOverlay} />
         <motion.div style={heroCopy} initial="hidden" animate="show" variants={fadeUp}>
-          <div style={eyebrow}>🎵 EL JUEGO MUSICAL EN VIVO · STREAMING MODE</div>
-          <h1 style={heroTitle}>Escucha.<br/><span style={{color:'#E879F9'}}>Reconoce.</span><br/>Conquista el tour.</h1>
-          <p style={heroLead}>
-            HITBACK convierte tu fiesta en un <b>World Tour musical</b>. La TV es el escenario,
-            los celulares son los controles y la música decide quién avanza de ciudad en ciudad.
-          </p>
+          <div style={eyebrow}>{t('home.eyebrow')}</div>
+          <h1 style={heroTitle}>{t('home.title1')}<br/><span style={{color:'#E879F9'}}>{t('home.title2')}</span><br/>{t('home.title3')}</h1>
+          <p style={heroLead}>{t('home.lead')}</p>
           <div style={{display:'flex', gap:12, flexWrap:'wrap', marginTop:28}}>
-            <Link to="/sala" style={btnPrimary}>📺 Crear sala (TV)</Link>
-            <Link to="/join" style={btnSecondary}>📱 Unirme como jugador</Link>
-            <Link to="/reglas" style={btnGhost}>📖 Ver manual</Link>
+            <Link to="/sala" style={btnPrimary}>{t('home.ctaTv')}</Link>
+            <Link to="/join" style={btnSecondary}>{t('home.ctaJoin')}</Link>
+            <Link to="/reglas" style={btnGhost}>{t('home.ctaManual')}</Link>
           </div>
           <div style={{display:'flex', gap:10, flexWrap:'wrap', marginTop:22}}>
-            <span style={heroPill}>2–8 jugadores</span>
-            <span style={heroPill}>20 ciudades</span>
-            <span style={heroPill}>B-Side · Hype · Backstage</span>
+            <span style={heroPill}>{t('home.pill1')}</span>
+            <span style={heroPill}>{t('home.pill2')}</span>
+            <span style={heroPill}>{t('home.pill3')}</span>
           </div>
         </motion.div>
 
         <motion.div style={heroCard} initial={{opacity:0, y:30}} animate={{opacity:1, y:0}} transition={{duration:.7, delay:.15}}>
           <div style={heroCardInner}>
-            <div style={{fontSize:13, letterSpacing:2, opacity:.65, fontWeight:800}}>CÓMO EMPIEZA EL SHOW</div>
-            <div style={{fontSize:38, fontWeight:900, marginTop:10, lineHeight:1.05}}>La TV muestra.<br/><span style={{color:'#C084FC'}}>El cel responde.</span></div>
+            <div style={{fontSize:13, letterSpacing:2, opacity:.65, fontWeight:800}}>{t('home.how')}</div>
+            <div style={{fontSize:38, fontWeight:900, marginTop:10, lineHeight:1.05}}>{t('home.show1')}<br/><span style={{color:'#C084FC'}}>{t('home.show2')}</span></div>
             <div style={miniSteps}>
-              <MiniStep n="1" text="La TV crea la sala y muestra el código/QR." />
-              <MiniStep n="2" text="El GM abre Expo (Streaming) y conecta la sesión." />
-              <MiniStep n="3" text="Los jugadores escanean el QR y eligen su nombre." />
-              <MiniStep n="4" text="Suena la canción: el primero en acertar gana la ronda." />
+              <MiniStep n="1" text={t('home.s1')} />
+              <MiniStep n="2" text={t('home.s2')} />
+              <MiniStep n="3" text={t('home.s3')} />
+              <MiniStep n="4" text={t('home.s4')} />
             </div>
             <div style={{marginTop:20, padding:14, borderRadius:14, background:'rgba(124,58,237,.16)', border:'1px solid rgba(167,139,250,.22)', fontSize:13, lineHeight:1.7, color:'#DDD6FE'}}>
-              💡 <b>Tip:</b> deja la web en la TV/proyector. Cada jugador usa su celular para responder.
+              {t('home.tip')}
             </div>
           </div>
         </motion.div>
@@ -97,45 +107,42 @@ function HomePage() {
 
       <section style={section}>
         <div style={sectionHead}>
-          <div style={eyebrow}>MODOS Y ROLES</div>
-          <h2 style={sectionTitle}>Un show, tres pantallas.</h2>
+          <div style={eyebrow}>{t('home.rolesEy')}</div>
+          <h2 style={sectionTitle}>{t('home.rolesTitle')}</h2>
         </div>
         <div style={cards3}>
-          <InfoCard icon="📺" title="TV / Sala (Web)" text="La pantalla principal. Muestra código QR, ronda, audio, ciudad, hype, backstage y tabla de posiciones." />
-          <InfoCard icon="🎛️" title="GM / Tour Manager (Expo)" text="Controla la partida: crea sesión, lanza rondas, resuelve y avanza el tour. Es el árbitro del show." />
-          <InfoCard icon="📱" title="Jugador (Celular web)" text="Escanea el QR, reclama su nombre y responde rápido. También puede resolver su Hype o Backstage cuando le toca." />
+          <InfoCard icon="📺" title={t('home.role1t')} text={t('home.role1d')} />
+          <InfoCard icon="🎛️" title={t('home.role2t')} text={t('home.role2d')} />
+          <InfoCard icon="📱" title={t('home.role3t')} text={t('home.role3d')} />
         </div>
       </section>
 
       <section style={section}>
         <div style={sectionHead}>
-          <div style={eyebrow}>LO QUE PASA EN CADA RONDA</div>
-          <h2 style={sectionTitle}>Simple de entender. Brutal de jugar.</h2>
+          <div style={eyebrow}>{t('home.roundEy')}</div>
+          <h2 style={sectionTitle}>{t('home.roundTitle')}</h2>
         </div>
         <div style={cards3}>
-          <InfoCard icon="🎧" title="Escucha" text="Suena un fragmento en la TV. Todos escuchan la misma pista al mismo tiempo." />
-          <InfoCard icon="⚡" title="Responde primero" text="Elige la opción correcta en tu celular. La primera respuesta correcta gana el punto." />
-          <InfoCard icon="✈️" title="Viaja por el tour" text="El ganador avanza en su ruta World Tour, llega a una ciudad y vive el momento (Hype/Backstage)." />
+          <InfoCard icon="🎧" title={t('home.r1t')} text={t('home.r1d')} />
+          <InfoCard icon="⚡" title={t('home.r2t')} text={t('home.r2d')} />
+          <InfoCard icon="✈️" title={t('home.r3t')} text={t('home.r3d')} />
         </div>
       </section>
 
       <section style={section}>
         <div style={split}>
           <div style={panel}>
-            <div style={eyebrow}>REGLAS CLAVE</div>
-            <h3 style={{fontSize:30, fontWeight:900, margin:'10px 0 16px'}}>Lo que hace único a HITBACK</h3>
-            <FeatureRow icon="🅱️" title="B-SIDE (Lost Streak)" text="Si fallas 2 veces seguidas, entras en B-SIDE: un comeback con presión. La racha se ve en pantalla." />
-            <FeatureRow icon="💿" title="Hype (Teaser / Lanzar disco)" text="Al llegar a ciudades, decides: Teaser sube hype; Lanzar disco convierte hype en fans/puntos." />
-            <FeatureRow icon="🎟️" title="Backstage / Reaction Cards" text="En paradas especiales (3/6/9/12/15/18) robas una carta: Mute, Duel, Stop Blast, Featuring, etc." />
-            <FeatureRow icon="🏆" title="Cómo se gana" text="Gana quien llegue a 30 puntos o a la posición 21 del World Tour (según la partida)." />
+            <div style={eyebrow}>{t('home.rulesEy')}</div>
+            <h3 style={{fontSize:30, fontWeight:900, margin:'10px 0 16px'}}>{t('home.rulesTitle')}</h3>
+            <FeatureRow icon="🅱️" title={t('home.bsideT')} text={t('home.bsideD')} />
+            <FeatureRow icon="💿" title={t('home.hypeT')} text={t('home.hypeD')} />
+            <FeatureRow icon="🎟️" title={t('home.backstageT')} text={t('home.backstageD')} />
+            <FeatureRow icon="🏆" title={t('home.winT')} text={t('home.winD')} />
           </div>
           <div style={panelAccent}>
-            <div style={eyebrow}>WORLD TOUR</div>
-            <h3 style={{fontSize:30, fontWeight:900, margin:'10px 0 12px'}}>20 ciudades. 4 actos. 1 headliner.</h3>
-            <p style={{opacity:.82, lineHeight:1.8, fontSize:17, margin:0}}>
-              Cada jugador recorre su propia ruta: Underground → The Buzz → Going Global → Headliner.
-              Cada acierto es una nueva parada, una ciudad y una historia.
-            </p>
+            <div style={eyebrow}>{t('home.tourEy')}</div>
+            <h3 style={{fontSize:30, fontWeight:900, margin:'10px 0 12px'}}>{t('home.tourTitle')}</h3>
+            <p style={{opacity:.82, lineHeight:1.8, fontSize:17, margin:0}}>{t('home.tourLead')}</p>
             <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:10, marginTop:18}}>
               <CityChip emoji="🎸" name="Underground" />
               <CityChip emoji="📡" name="The Buzz" />
@@ -143,21 +150,27 @@ function HomePage() {
               <CityChip emoji="🏟️" name="Headliner" />
             </div>
             <div style={{display:'flex', gap:10, flexWrap:'wrap', marginTop:22}}>
-              <Link to="/sala" style={{...btnPrimary, display:'inline-block'}}>Abrir TV / Sala</Link>
-              <Link to="/reglas" style={{...btnSecondary, display:'inline-block'}}>Manual completo</Link>
+              <Link to="/sala" style={{...btnPrimary, display:'inline-block'}}>{t('home.openTv')}</Link>
+              <Link to="/reglas" style={{...btnSecondary, display:'inline-block'}}>{t('home.fullManual')}</Link>
             </div>
           </div>
         </div>
       </section>
 
       <section style={section}>
-        <div style={{...panel, backgroundImage:'linear-gradient(90deg, rgba(10,10,30,.82), rgba(10,10,30,.45)), url(https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=1600&q=80)', backgroundSize:'cover', backgroundPosition:'center', padding:'34px 28px'}}>
-          <div style={eyebrow}>LISTO PARA TOCAR</div>
-          <h2 style={{fontSize:'clamp(28px,4vw,48px)', fontWeight:900, margin:'10px 0 10px', lineHeight:1.05}}>La próxima parada<br/>la decide la música.</h2>
-          <p style={{opacity:.82, maxWidth:700, lineHeight:1.8, margin:0}}>Crea la sala, conecta el GM, reparte el QR y deja que el tour empiece.</p>
+        <div style={{display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(220px,1fr))', gap:14, marginBottom:16}}>
+          <PhotoCard img="https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=900&q=80" label="🎸 Guitarras & riffs" />
+          <PhotoCard img="https://images.unsplash.com/photo-1503220317375-aaad61436b1b?auto=format&fit=crop&w=900&q=80" label="✈️ Tour & viaje" />
+          <PhotoCard img="https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=900&q=80" label="🗺️ Mapa del tour" />
+          <PhotoCard img="https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?auto=format&fit=crop&w=900&q=80" label="🎤 Escenario en vivo" />
+        </div>
+        <div style={{...panel, backgroundImage:'linear-gradient(90deg, rgba(10,10,30,.84), rgba(10,10,30,.40)), url(https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=1600&q=80)', backgroundSize:'cover', backgroundPosition:'center', padding:'34px 28px'}}>
+          <div style={eyebrow}>{t('home.readyEy')}</div>
+          <h2 style={{fontSize:'clamp(28px,4vw,48px)', fontWeight:900, margin:'10px 0 10px', lineHeight:1.05, whiteSpace:'pre-line'}}>{t('home.readyTitle')}</h2>
+          <p style={{opacity:.82, maxWidth:700, lineHeight:1.8, margin:0}}>{t('home.readyLead')}</p>
           <div style={{display:'flex', gap:12, flexWrap:'wrap', marginTop:22}}>
-            <Link to="/sala" style={btnPrimary}>🎤 Empezar ahora</Link>
-            <Link to="/join" style={btnSecondary}>Tengo un código</Link>
+            <Link to="/sala" style={btnPrimary}>{t('home.startNow')}</Link>
+            <Link to="/join" style={btnSecondary}>{t('home.haveCode')}</Link>
           </div>
         </div>
       </section>
@@ -191,15 +204,25 @@ function FeatureRow({icon,title,text}:{icon:string;title:string;text:string}) {
 function CityChip({emoji,name}:{emoji:string;name:string}) {
   return <div style={{padding:'12px 14px', borderRadius:14, background:'rgba(255,255,255,.06)', border:'1px solid rgba(255,255,255,.08)', fontWeight:800}}> <span style={{marginRight:8}}>{emoji}</span>{name}</div>;
 }
+function PhotoCard({img,label}:{img:string;label:string}) {
+  return (
+    <div style={{position:'relative', minHeight:170, borderRadius:20, overflow:'hidden', border:'1px solid rgba(255,255,255,.08)'}}>
+      <div style={{position:'absolute', inset:0, backgroundImage:`linear-gradient(180deg, rgba(0,0,0,.05), rgba(0,0,0,.65)), url(${img})`, backgroundSize:'cover', backgroundPosition:'center'}} />
+      <div style={{position:'absolute', left:14, bottom:14, fontWeight:900, fontSize:15, textShadow:'0 2px 10px rgba(0,0,0,.6)'}}>{label}</div>
+    </div>
+  );
+}
 
 const shell: React.CSSProperties = { minHeight:'100vh', background:'#09090F', color:'#F8FAFC', fontFamily:'Inter, system-ui, sans-serif', position:'relative', overflow:'hidden' };
 const bgGlowA: React.CSSProperties = { position:'absolute', top:-120, right:-80, width:420, height:420, background:'radial-gradient(circle, rgba(232,121,249,.28) 0%, rgba(232,121,249,0) 70%)', pointerEvents:'none' };
 const bgGlowB: React.CSSProperties = { position:'absolute', top:300, left:-120, width:420, height:420, background:'radial-gradient(circle, rgba(99,102,241,.25) 0%, rgba(99,102,241,0) 70%)', pointerEvents:'none' };
-const header: React.CSSProperties = { position:'sticky', top:0, zIndex:5, display:'flex', justifyContent:'space-between', alignItems:'center', gap:16, padding:'18px 28px', backdropFilter:'blur(12px)', background:'rgba(9,9,15,.72)', borderBottom:'1px solid rgba(255,255,255,.06)', flexWrap:'wrap' };
+const header: React.CSSProperties = { position:'sticky', top:0, zIndex:5, display:'flex', justifyContent:'space-between', alignItems:'center', gap:16, padding:'16px 24px', backdropFilter:'blur(12px)', background:'rgba(9,9,15,.72)', borderBottom:'1px solid rgba(255,255,255,.06)', flexWrap:'wrap' };
 const logo: React.CSSProperties = { fontSize:28, fontWeight:900, letterSpacing:1.5 };
 const logoTag: React.CSSProperties = { fontSize:12, fontWeight:800, letterSpacing:2.5, color:'#C084FC' };
 const nav: React.CSSProperties = { display:'flex', gap:10, flexWrap:'wrap' };
 const navLink = (active:boolean): React.CSSProperties => ({ textDecoration:'none', color: active ? '#fff' : '#CBD5E1', padding:'10px 14px', borderRadius:12, background: active ? 'rgba(99,102,241,.25)' : 'transparent', border:`1px solid ${active ? 'rgba(129,140,248,.45)' : 'rgba(255,255,255,.08)'}`, fontWeight:700, fontSize:14 });
+const langBtn: React.CSSProperties = { padding:'8px 10px', borderRadius:10, border:'1px solid rgba(255,255,255,.12)', background:'rgba(255,255,255,.04)', color:'#E2E8F0', fontWeight:800, fontSize:12, cursor:'pointer' };
+const langBtnActive: React.CSSProperties = { background:'rgba(124,58,237,.35)', border:'1px solid rgba(167,139,250,.6)', color:'#fff' };
 const page: React.CSSProperties = { maxWidth:1280, margin:'0 auto', padding:'28px 24px 60px' };
 const hero: React.CSSProperties = { display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(300px, 1fr))', gap:24, alignItems:'stretch', padding:'28px 10px 10px', position:'relative', borderRadius:32, overflow:'hidden' };
 const heroPhoto: React.CSSProperties = { position:'absolute', inset:0, backgroundImage:'linear-gradient(90deg, rgba(9,9,15,.92) 0%, rgba(9,9,15,.72) 45%, rgba(9,9,15,.35) 100%), url(https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1800&q=80)', backgroundSize:'cover', backgroundPosition:'center', filter:'saturate(1.05)' };

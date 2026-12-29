@@ -3,8 +3,10 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useRoomStore } from '../store/roomStore';
 import { getSocket, joinRoom, loadPlayerToken, loadLastPlayerId, sendPlayerAnswer } from '../services/socket';
 import BackstageCard from '../components/BackstageCard';
+import { useI18n } from '../i18n/useI18n';
 
 export default function PlayerPage() {
+  const { t } = useI18n();
   const nav = useNavigate();
   const [search] = useSearchParams();
   const { connected, roomCode, playerId, publicState, phase, lastError, lastAnswer } = useRoomStore();
@@ -69,9 +71,9 @@ export default function PlayerPage() {
     return (
       <div style={{ maxWidth:760 }}>
         <div style={card}>
-          <h2 style={h2}>No estás en una sala</h2>
-          <p style={{opacity:.8}}>Entra con el link o código del GM y elige tu nombre.</p>
-          <button style={btn} onClick={() => nav('/join')}>Ir a unirme</button>
+          <h2 style={h2}>{t('join.title')}</h2>
+          <p style={{opacity:.8}}>{t('join.subtitle')}</p>
+          <button style={btn} onClick={() => nav('/join')}>{t('nav.join')}</button>
         </div>
       </div>
     );
@@ -105,25 +107,25 @@ export default function PlayerPage() {
 
       {myCityDecision && (
         <div style={{...card, padding:16, border:'1px solid #8B5CF6', background:'linear-gradient(135deg,#2a1a4a,#151b31)'}}>
-          <div style={{fontWeight:900, fontSize:18}}>💿 ¡Llegaste a una ciudad!</div>
-          <div style={{opacity:.8, marginTop:6, fontSize:14}}>Elige tu jugada:</div>
-          <div style={{marginTop:8, fontSize:13, opacity:.75}}>Hype actual: <b>{(me as any)?.hype ?? 0}</b>/5</div>
+          <div style={{fontWeight:900, fontSize:18}}>{t('player.yourTurn')}</div>
+          <div style={{opacity:.8, marginTop:6, fontSize:14}}>{t('player.choose')}</div>
+          <div style={{marginTop:8, fontSize:13, opacity:.75}}>Hype: <b>{(me as any)?.hype ?? 0}</b>/5</div>
           <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:10, marginTop:12}}>
             <button style={{...optionBtn, background:'#102a4a', borderColor:'#60A5FA'}} onClick={() => {
               const d = (publicState as any)?.pendingCityDecision; if (!d) return;
               getSocket().emit('gm:city_decision', { playerId: d.playerId, position: d.position, choice: 'teaser' });
             }}>
               <div style={{fontSize:20}}>📣</div>
-              <div style={{fontWeight:900}}>Teaser</div>
-              <div style={{fontSize:12, opacity:.75, marginTop:4}}>Sube hype</div>
+              <div style={{fontWeight:900}}>{t('player.teaser')}</div>
+              <div style={{fontSize:12, opacity:.75, marginTop:4}}>{t('player.teaserDesc')}</div>
             </button>
             <button style={{...optionBtn, background:'#3a240f', borderColor:'#F59E0B'}} onClick={() => {
               const d = (publicState as any)?.pendingCityDecision; if (!d) return;
               getSocket().emit('gm:city_decision', { playerId: d.playerId, position: d.position, choice: 'release' });
             }}>
               <div style={{fontSize:20}}>💿</div>
-              <div style={{fontWeight:900}}>Lanzar disco</div>
-              <div style={{fontSize:12, opacity:.75, marginTop:4}}>Convierte hype en fans</div>
+              <div style={{fontWeight:900}}>{t('player.release')}</div>
+              <div style={{fontSize:12, opacity:.75, marginTop:4}}>{t('player.releaseDesc')}</div>
             </button>
           </div>
         </div>
@@ -154,14 +156,14 @@ export default function PlayerPage() {
 
       <div style={{...card, padding:16}}>
         <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', gap:8, marginBottom:8}}>
-          <h2 style={{...h2, margin:0}}>🎵 Ronda {round?.roundNumber ?? '-'}</h2>
-          <span style={{...pill, background: roundResolved ? '#3f2a12' : '#1f3a2a'}}>{roundResolved ? 'Resuelta' : (round ? 'En juego' : 'Espera')}</span>
+          <h2 style={{...h2, margin:0}}>{'🎵 ' + t('common.round') + ' ' + (round?.roundNumber ?? '-')}</h2>
+          <span style={{...pill, background: roundResolved ? '#3f2a12' : '#1f3a2a'}}>{roundResolved ? '✅' : (round ? '▶' : '...')}</span>
         </div>
         {!round && (
           <div style={{textAlign:'center', padding:'24px 10px', opacity:.9}}>
             <div style={{fontSize:44, marginBottom:8}}>🎤</div>
-            <div style={{fontWeight:800, fontSize:18}}>Listo para jugar</div>
-            <div style={{opacity:.7, marginTop:6}}>Espera a que el GM inicie la siguiente ronda...</div>
+            <div style={{fontWeight:800, fontSize:18}}>{t('player.ready')}</div>
+            <div style={{opacity:.7, marginTop:6}}>{t('player.wait')}</div>
           </div>
         )}
 
@@ -189,19 +191,19 @@ export default function PlayerPage() {
                 })}
               </div>
             ) : (
-              <div style={notice}>Esta ronda no tiene opciones automáticas. Espera la resolución del GM.</div>
+              <div style={notice}>{t('player.noQuestion')}</div>
             )}
 
             <div style={{marginTop:14, minHeight:24}}>
               {picked && !roundResolved && myAnswer?.correct === false && myAnswer?.playerId === playerId && (
-                <span style={{color:'#FCA5A5', fontWeight:700}}>Respuesta incorrecta. Espera el resultado...</span>
+                <span style={{color:'#FCA5A5', fontWeight:700}}>{t('player.wrong')}</span>
               )}
               {picked && !roundResolved && !(myAnswer?.correct === false && myAnswer?.playerId === playerId) && (
-                <span style={{color:'#93C5FD', fontWeight:700}}>Respuesta enviada...</span>
+                <span style={{color:'#93C5FD', fontWeight:700}}>{t('player.sent')}</span>
               )}
-              {iWon && <span style={{color:'#86EFAC', fontWeight:800}}>¡Correcto! Ganaste la ronda (+{lastAnswer?.pointsAwarded ?? 0}).</span>}
-              {someoneElseWon && <span style={{color:'#FCD34D', fontWeight:700}}>Ronda resuelta: ganó {winnerName || 'otro jugador'}.</span>}
-              {roundResolved && !lastAnswer?.winnerId && <span style={{opacity:.8}}>Ronda resuelta sin ganador.</span>}
+              {iWon && <span style={{color:'#86EFAC', fontWeight:800}}>{t('player.won')} (+{lastAnswer?.pointsAwarded ?? 0}).</span>}
+              {someoneElseWon && <span style={{color:'#FCD34D', fontWeight:700}}>{t('player.lost')} {winnerName || 'otro jugador'}.</span>}
+              {roundResolved && !lastAnswer?.winnerId && <span style={{opacity:.8}}>{t('player.noWinner')}</span>}
             </div>
           </>
         )}

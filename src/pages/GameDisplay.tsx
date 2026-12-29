@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getSocket, joinRoom } from '../services/socket';
 import BackstageCard from '../components/BackstageCard';
+import { useI18n } from '../i18n/useI18n';
 import { useRoomStore } from '../store/roomStore';
 import tourCitiesEs from '../data/tour-cities.es.json';
 import tourUiEs from '../data/tour-ui.es.json';
@@ -129,6 +130,7 @@ function TourModal({ landingTile, landingCity, actName, winnerName, pendingCityD
 }
 
 export default function GameDisplay() {
+  const { t } = useI18n();
   const { connected, roomCode, publicState, lastError, lastAnswer } = useRoomStore();
   const [creating, setCreating] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -329,18 +331,18 @@ export default function GameDisplay() {
 
       {!roomCode ? (
         <div style={{...card, textAlign:'center', padding:48}}>
-          <h2 style={{margin:'0 0 10px', fontSize:42}}>Crea una sala</h2>
-          <p style={{opacity:.75, marginBottom:24, fontSize:18}}>Muestra este código y conéctate desde Expo.</p>
-          <button style={btnPrimary} onClick={createRoom} disabled={creating}>{creating?'Creando...':'Crear sala'}</button>
+          <h2 style={{margin:'0 0 10px', fontSize:42}}>{t('display.createRoom')}</h2>
+          <p style={{opacity:.75, marginBottom:24, fontSize:18}}>{t('display.createRoomDesc')}</p>
+          <button style={btnPrimary} onClick={createRoom} disabled={creating}>{creating?t('display.creating'):t('display.createBtn')}</button>
         </div>
       ) : (
         <>
           {!publicState?.sessionId && (
             <div style={{...card, textAlign:'center', padding:'36px 24px', marginBottom:16, backgroundImage:'linear-gradient(180deg, rgba(10,10,30,.35), rgba(10,10,30,.85)), url(https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=1600&q=80)', backgroundSize:'cover', backgroundPosition:'center'}}>
-              <div style={{opacity:.8, fontSize:16, marginBottom:8, letterSpacing:2}}>CÓDIGO DE SALA</div>
+              <div style={{opacity:.8, fontSize:16, marginBottom:8, letterSpacing:2}}>{t('display.lobbyCode')}</div>
               <div style={{fontSize:'clamp(64px, 12vw, 160px)', fontWeight:900, letterSpacing:10, lineHeight:1, color:'#F8FAFC', textShadow:'0 8px 30px rgba(0,0,0,.45)'}}>{roomCode}</div>
-              <div style={{marginTop:18, fontSize:22, opacity:.9}}>Escribe este código en Expo (modo Streaming)</div>
-              <div style={{marginTop:16, opacity:.65, fontSize:14}}>Conecta Expo para empezar. El sonido se activa después.</div>
+              <div style={{marginTop:18, fontSize:22, opacity:.9}}>{t('display.lobbyHint')}</div>
+              <div style={{marginTop:16, opacity:.65, fontSize:14}}>{t('display.lobbyConnect')}</div>
             </div>
           )}
 
@@ -349,7 +351,7 @@ export default function GameDisplay() {
               <div style={{padding:'16px 20px', display:'flex', justifyContent:'space-between', alignItems:'end', gap:12, flexWrap:'wrap'}}>
                 <div>
                   <div style={{fontSize:13, letterSpacing:2, opacity:.75, fontWeight:800}}>🌍 WORLD TOUR</div>
-                  <div style={{fontSize:'clamp(22px,3.2vw,36px)', fontWeight:900, marginTop:4}}>El escenario está listo</div>
+                  <div style={{fontSize:'clamp(22px,3.2vw,36px)', fontWeight:900, marginTop:4}}>{t('display.tourReady')}</div>
                   <div style={{opacity:.8, marginTop:6, fontSize:16}}>Ronda {publicState?.round ?? 0} · {publicState?.status === 'playing' ? 'En juego' : 'Preparando tour'}</div>
                 </div>
                 <div style={pill('#1E1B4B')}>Sala {roomCode}</div>
@@ -363,7 +365,7 @@ export default function GameDisplay() {
                 <div style={{display:'flex', alignItems:'center', gap:12}}>
                   <div style={{width:44,height:44,borderRadius:14,background:'linear-gradient(135deg,#6366F1,#A855F7)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:22}}>🎶</div>
                   <div>
-                    <div style={label}>Ronda en vivo</div>
+                    <div style={label}>{t('display.liveRound')}</div>
                     <div style={{fontSize:22, fontWeight:900}}>{publicState?.round ?? 0} <span style={{opacity:.5, fontWeight:700}}>· {publicState?.status || 'lobby'}</span></div>
                   </div>
                 </div>
@@ -408,12 +410,12 @@ export default function GameDisplay() {
                     <div style={{marginTop:18, display:'grid', gap:10}}>
                       <div style={resultBanner(!!lastAnswer.correct)}>
                         {lastAnswer.correct
-                          ? <>✅ <b>{lastAnswer.playerName || winnerName}</b> respondió primero y acertó. +{lastAnswer.pointsAwarded || 0} punto.</>
-                          : <>❌ <b>{lastAnswer.playerName || winnerName}</b> falló. Los demás pueden intentar.</>}
+                          ? <>✅ <b>{lastAnswer.playerName || winnerName}</b> {t('display.correct')} +{lastAnswer.pointsAwarded || 0} punto.</>
+                          : <>❌ <b>{lastAnswer.playerName || winnerName}</b> {t('display.wrong')} Los demás pueden intentar.</>}
                       </div>
                       {(lastAnswer.answers || []).length > 0 && (
                         <div style={{background:'#0F1530', border:'1px solid #2A335A', borderRadius:14, padding:14}}>
-                          <div style={label}>Respuestas</div>
+                          <div style={label}>{t('display.answers')}</div>
                           <div style={{display:'grid', gap:8, marginTop:10}}>
                             {[...(lastAnswer.answers || [])].sort((a:any,b:any)=>(a.atMs||0)-(b.atMs||0)).map((a:any, idx:number) => {
                               const p = players.find((pl:any)=>pl.id===a.playerId);
@@ -455,12 +457,12 @@ export default function GameDisplay() {
                     <div style={{marginBottom:20}}>
                       <div style={resultBanner(!!lastAnswer.correct)}>
                         {lastAnswer.correct
-                          ? <>✅ <b>{lastAnswer.playerName || winnerName}</b> respondió primero y acertó. +{lastAnswer.pointsAwarded || 0} punto.</>
-                          : <>❌ <b>{lastAnswer.playerName || winnerName}</b> falló.</>}
+                          ? <>✅ <b>{lastAnswer.playerName || winnerName}</b> {t('display.correct')} +{lastAnswer.pointsAwarded || 0} punto.</>
+                          : <>❌ <b>{lastAnswer.playerName || winnerName}</b> {t('display.wrong')}</>}
                       </div>
                       {(lastAnswer.answers || []).length > 0 && (
                         <div style={{background:'#0F1530', border:'1px solid #2A335A', borderRadius:14, padding:14, marginTop:10}}>
-                          <div style={label}>Respuestas</div>
+                          <div style={label}>{t('display.answers')}</div>
                           <div style={{display:'grid', gap:8, marginTop:10}}>
                             {[...(lastAnswer.answers || [])].sort((a:any,b:any)=>(a.atMs||0)-(b.atMs||0)).map((a:any, idx:number) => {
                               const p = players.find((pl:any)=>pl.id===a.playerId);
@@ -479,10 +481,10 @@ export default function GameDisplay() {
                   <div style={{textAlign:'center', padding:'18px 8px'}}>
                     <div style={{fontSize:64, marginBottom:10, filter:'drop-shadow(0 0 18px rgba(168,85,247,.35))'}}>{pendingCityDecision ? '🔥💿' : isFinished ? '🏆' : '🎸⚡🎤'}</div>
                     <div style={{fontSize:30, fontWeight:900, marginBottom:6, letterSpacing:.5}}>
-                      {pendingCityDecision ? 'Momento de decidir' : isFinished ? 'Fin del show' : (publicState?.status === 'playing' ? '¡Siguiente tema!' : '¡Que empiece el show!')}
+                      {pendingCityDecision ? 'Momento de decidir' : isFinished ? 'Fin del show' : (publicState?.status === 'playing' ? '{t('display.nextTrack')}' : '{t('display.waitingShow')}')}
                     </div>
                     <div style={{opacity:.7, fontSize:15}}>
-                      {pendingCityDecision ? 'Teaser o Lanzar disco — el GM decide.' : isFinished ? 'Mira el resultado final.' : (publicState?.status === 'playing' ? 'El GM lanza la próxima ronda desde Expo.' : 'El GM inicia la partida desde Expo.')}
+                      {pendingCityDecision ? 'Teaser o Lanzar disco — el GM decide.' : isFinished ? 'Mira el resultado final.' : (publicState?.status === 'playing' ? '{t('display.gmNext')}' : '{t('display.waitingGm')}')}
                     </div>
                   </div>
                 </div>
@@ -494,7 +496,7 @@ export default function GameDisplay() {
                 <h2 style={{margin:0, fontSize:30}}>Jugadores</h2>
                 <div style={{opacity:.65, fontSize:14}}>{players.length}</div>
               </div>
-              {players.length === 0 ? <div style={{opacity:.7, fontSize:18}}>Esperando conexión desde Expo...</div> : (
+              {players.length === 0 ? <div style={{opacity:.7, fontSize:18}}>{t('display.noPlayers')}</div> : (
                 <div style={{display:'grid', gap:12}}>
                   {players.map((p:any, idx:number)=> {
                     const pos = Number(p.boardPosition ?? 0);
@@ -531,8 +533,8 @@ export default function GameDisplay() {
               )}
 
               <div style={{marginTop:14, padding:14, borderRadius:16, background:'linear-gradient(135deg,rgba(124,58,237,.18),rgba(15,21,48,.9))', border:'1px solid rgba(167,139,250,.2)'}}>
-                <div style={{fontSize:13, fontWeight:800, color:'#D8B4FE'}}>🎸 CONTROL DEL SHOW (STREAMING)</div>
-                <div style={{fontSize:13, opacity:.75, marginTop:4}}>El GM maneja el juego desde Expo. Reglas activas en web:</div>
+                <div style={{fontSize:13, fontWeight:800, color:'#D8B4FE'}}>{'🎸 ' + t('display.control')}</div>
+                <div style={{fontSize:13, opacity:.75, marginTop:4}}>{t('display.controlDesc')}</div>
                 <div style={{display:'flex', gap:6, flexWrap:'wrap', marginTop:10}}>
                   <span style={miniPill('#312E81')}>🅱️ B-Side</span>
                   <span style={miniPill('#312E81')}>❌ Lost Streak</span>
@@ -542,8 +544,8 @@ export default function GameDisplay() {
                 </div>
                 {((publicState as any)?.backstageCard || (publicState as any)?.pendingCityDecision) && (
                   <div style={{marginTop:10, fontSize:12, color:'#FCD34D', fontWeight:700}}>
-                    {(publicState as any)?.pendingCityDecision ? '⏳ Hay decisión de ciudad pendiente.' : ''}
-                    {(publicState as any)?.backstageCard ? ' ⏳ Hay Backstage Card pendiente.' : ''}
+                    {(publicState as any)?.pendingCityDecision ? '{t('display.pendingCity')}' : ''}
+                    {(publicState as any)?.backstageCard ? '{t('display.pendingBackstage')}' : ''}
                   </div>
                 )}
               </div>

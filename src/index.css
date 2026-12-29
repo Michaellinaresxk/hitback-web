@@ -60,3 +60,9 @@ img { max-width: 100%; height: auto; }
 .hb-poster { animation: hb-slide-up .45s ease-out; }
 .hb-pulse { animation: hb-pulse 2.2s ease-in-out infinite; }
 .hb-glow { animation: hb-glow 2.4s ease-in-out infinite; }
+
+/* home tour */
+.hb-hero { min-height: 420px; }
+@media (max-width: 700px) {
+  .hb-hero { padding: 18px 8px 8px !important; min-height: unset; }
+}
