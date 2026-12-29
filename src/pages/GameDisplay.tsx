@@ -1,66 +1,124 @@
 import { useEffect, useRef, useState } from 'react';
 import { getSocket, joinRoom } from '../services/socket';
+import BackstageCard from '../components/BackstageCard';
 import { useRoomStore } from '../store/roomStore';
 import tourCitiesEs from '../data/tour-cities.es.json';
 import tourUiEs from '../data/tour-ui.es.json';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
-function TourModal({ landingTile, landingCity, actName, winnerName, pendingCityDecision, decisionPlayer, hypeLevel, winnerPlayer }: any) {
+function TourModal({ landingTile, landingCity, actName, winnerName, pendingCityDecision, decisionPlayer, hypeLevel, winnerPlayer, onClose, onCityDecision }: any) {
   const [step, setStep] = useState<'travel'|'venue'>('travel');
   useEffect(() => {
-    const handler = () => setStep('venue');
-    window.addEventListener('hitback:tour-venue', handler);
-    return () => window.removeEventListener('hitback:tour-venue', handler);
+    const t = window.setTimeout(() => setStep('venue'), 2600);
+    return () => { window.clearTimeout(t); };
   }, []);
+
+  const city = landingCity?.city || landingTile.cityId;
+  const country = landingCity?.country || '';
+  const venue = landingCity?.venue || city;
+  const fact = landingCity?.realFact || landingCity?.story || 'Cada ciudad tiene su vibra. Toca, conquista fans y sigue el tour.';
+
   return (
-    <div style={modalOverlay}>
-      <div style={modalCard}>
+    <div style={modalOverlay} className="hb-modal-overlay">
+      <div style={{...modalCard, padding:0, overflow:'hidden', border:'1px solid rgba(167,139,250,.35)'}} className="hb-modal-card">
         {step === 'travel' ? (
-          <div style={{textAlign:'center', padding:'30px 10px'}}>
-            <div style={{fontSize:90, marginBottom:10}}>✈️</div>
-            <div style={pill('#7C3AED')}>PRÓXIMA PARADA</div>
-            <div style={{fontSize:'clamp(34px,5vw,64px)', fontWeight:900, lineHeight:1.1, marginTop:18}}>
-              {winnerName} viaja a<br />{landingTile.emoji} {landingCity?.city || landingTile.cityId}
+          <div style={{position:'relative', minHeight:420, background:'radial-gradient(900px 380px at 50% 0%, rgba(124,58,237,.35), transparent 70%), linear-gradient(180deg,#0b1030 0%, #171236 100%)', padding:28, overflow:'hidden'}}>
+            <div className="hb-cloud" style={{top:40, left:'-10%'}}>☁️</div>
+            <div className="hb-cloud" style={{top:120, left:'-30%', animationDelay:'4s', fontSize:34}}>☁️</div>
+            <div className="hb-cloud" style={{top:70, left:'-50%', animationDelay:'9s', fontSize:28}}>☁️</div>
+            <div className="hb-plane">✈️</div>
+            <div style={{position:'absolute', top:72, left:40, right:40, height:2, background:'linear-gradient(90deg, rgba(255,255,255,.05), rgba(236,72,153,.7), rgba(124,58,237,.2))', borderRadius:999}} />
+            <div style={{position:'absolute', top:64, left:34, width:16, height:16, borderRadius:999, background:'#34D399', boxShadow:'0 0 18px rgba(52,211,153,.8)'}} />
+            <div style={{position:'absolute', top:64, right:34, width:18, height:18, borderRadius:999, background:'#F472B6', boxShadow:'0 0 20px rgba(244,114,182,.9)'}} />
+
+            <div style={{position:'relative', marginTop:120, textAlign:'center'}} className="hb-poster">
+              <div style={{display:'inline-flex', gap:8, alignItems:'center', padding:'8px 14px', borderRadius:999, background:'rgba(124,58,237,.22)', border:'1px solid rgba(167,139,250,.35)', fontWeight:800, fontSize:13, letterSpacing:1}}>🌍 HITBACK WORLD TOUR</div>
+              <div style={{fontSize:'clamp(34px,5vw,62px)', fontWeight:900, lineHeight:1.02, marginTop:18, textShadow:'0 0 40px rgba(168,85,247,.25)'}}>
+                {winnerName} va rumbo a
+                <div style={{color:'#F0ABFC', marginTop:8}}>{landingTile.emoji} {city}</div>
+              </div>
+              <div style={{fontSize:20, opacity:.85, marginTop:12}}>{country} {venue ? `· ${venue}` : ''}</div>
+              <div style={{marginTop:16, display:'inline-flex', gap:10, flexWrap:'wrap', justifyContent:'center'}}>
+                <span style={pill('#312E81')}>🎫 Parada {landingTile.position}/20</span>
+                {actName && <span style={pill('#4C1D95')}>🎸 {actName}</span>}
+                <span style={pill('#831843')}>🔥 Tour en vivo</span>
+              </div>
+              <div style={{marginTop:28}}>
+                <button onClick={() => setStep('venue')} style={{padding:'14px 24px', borderRadius:14, border:'1px solid #A855F7', background:'linear-gradient(135deg,#7C3AED,#EC4899)', color:'#fff', fontWeight:900, cursor:'pointer', boxShadow:'0 12px 30px rgba(124,58,237,.35)', fontSize:16}}>
+                  Aterrizar en {city} →
+                </button>
+              </div>
             </div>
-            <div style={{fontSize:24, opacity:.85, marginTop:12}}>{landingCity?.country || ''} {landingCity?.venue ? `· ${landingCity.venue}` : ''}</div>
-            <div style={{opacity:.7, marginTop:10}}>Parada {landingTile.position} / 20 {actName ? `· ${actName}` : ''}</div>
-            <div style={{marginTop:28, opacity:.7, fontSize:16}}>El control continúa desde el celular...</div>
           </div>
         ) : (
-          <div>
-            <div style={{display:'flex', justifyContent:'space-between', gap:12, alignItems:'center', flexWrap:'wrap'}}>
-              <div style={pill('#7C3AED')}>📍 {landingCity?.city || landingTile.cityId}</div>
-              <div style={{opacity:.75, fontSize:14}}>{actName || ''}</div>
-            </div>
-            <div style={{fontSize:'clamp(32px,4.5vw,56px)', fontWeight:900, lineHeight:1.1, marginTop:14}}>
-              {landingTile.emoji} {landingCity?.venue || landingCity?.city || landingTile.cityId}
-            </div>
-            <div style={{fontSize:20, opacity:.85, marginTop:8}}>{landingCity?.country || ''}</div>
-
-            <div style={{marginTop:18, padding:20, borderRadius:16, background:'#0F1530', border:'1px solid #2A335A', fontSize:22, lineHeight:1.6}}>
-              {landingCity?.realFact || landingCity?.story || 'Nueva parada del tour.'}
-            </div>
-
-            {pendingCityDecision && pendingCityDecision.playerId === winnerPlayer?.id && (
-              <div style={{marginTop:18, padding:18, borderRadius:16, background:'linear-gradient(180deg,#2a1a4a,#151b31)', border:'1px solid #8B5CF6'}}>
-                <div style={label}>Decisión de hype</div>
-                <div style={{fontSize:22, fontWeight:900, marginTop:8}}>¿Qué hace {decisionPlayer?.name || 'el jugador'}?</div>
-                <div style={{opacity:.8, marginTop:6}}>Hype actual: {hypeLevel}/5 · Elige desde el celular</div>
-                <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginTop:14}}>
-                  <div style={{background:'#0F1530', border:'1px solid #60A5FA', borderRadius:14, padding:16}}>
-                    <div style={{fontSize:22, fontWeight:900}}>📣 Teaser</div>
-                    <div style={{opacity:.8, marginTop:6}}>Sube hype.</div>
-                  </div>
-                  <div style={{background:'#0F1530', border:'1px solid #F59E0B', borderRadius:14, padding:16}}>
-                    <div style={{fontSize:22, fontWeight:900}}>💿 Lanzar disco</div>
-                    <div style={{opacity:.8, marginTop:6}}>Convierte hype en fans.</div>
-                  </div>
-                </div>
+          <div className="hb-poster" style={{background:'linear-gradient(180deg,#171236 0%, #0f132d 100%)'}}>
+            <div style={{padding:'22px 24px', background:'linear-gradient(90deg, rgba(236,72,153,.25), rgba(124,58,237,.18), rgba(14,165,233,.12))', borderBottom:'1px solid rgba(167,139,250,.2)', display:'flex', justifyContent:'space-between', gap:12, alignItems:'center', flexWrap:'wrap'}}>
+              <div style={{display:'flex', gap:10, alignItems:'center', flexWrap:'wrap'}}>
+                <span style={pill('#7C3AED')}>📍 {city}</span>
+                <span style={pill('#312E81')}>🌍 World Tour</span>
+                {actName && <span style={pill('#4C1D95')}>🎸 {actName}</span>}
               </div>
-            )}
+              <button onClick={onClose} style={{padding:'9px 14px', borderRadius:10, border:'1px solid rgba(255,255,255,.12)', background:'rgba(255,255,255,.06)', color:'#fff', cursor:'pointer'}}>Cerrar</button>
+            </div>
 
-            <div style={{marginTop:22, opacity:.7, fontSize:16}}>Continúa desde el celular.</div>
+            <div style={{padding:24, display:'grid', gridTemplateColumns:'minmax(0,1.4fr) minmax(260px,1fr)', gap:18}} className="hb-grid">
+              <div>
+                <div style={{fontSize:13, letterSpacing:2, opacity:.7, fontWeight:800, color:'#F9A8D4'}}>NUEVA PARADA</div>
+                <div style={{fontSize:'clamp(34px,4.8vw,60px)', fontWeight:900, lineHeight:1.02, marginTop:10}}>
+                  {landingTile.emoji} {venue}
+                </div>
+                <div style={{fontSize:20, opacity:.86, marginTop:8}}>{country}</div>
+
+                <div style={{marginTop:18, padding:20, borderRadius:20, background:'linear-gradient(135deg,rgba(124,58,237,.18),rgba(15,21,48,.95))', border:'1px solid rgba(167,139,250,.25)', boxShadow:'0 12px 30px rgba(0,0,0,.2)'}}>
+                  <div style={{fontSize:12, letterSpacing:1.5, color:'#D8B4FE', fontWeight:800, marginBottom:8}}>🎤 DATO DEL TOUR</div>
+                  <div style={{fontSize:20, lineHeight:1.6}}>{fact}</div>
+                </div>
+
+                {pendingCityDecision && pendingCityDecision.playerId === winnerPlayer?.id && (
+                  <div style={{marginTop:18, padding:18, borderRadius:20, background:'linear-gradient(135deg,rgba(236,72,153,.12),rgba(15,21,48,.95))', border:'1px solid rgba(244,114,182,.28)'}}>
+                    <div style={{fontSize:12, letterSpacing:1.5, color:'#F9A8D4', fontWeight:800}}>💿 DECISIÓN DE HYPE</div>
+                    <div style={{fontSize:24, fontWeight:900, marginTop:8}}>¿Qué hace {decisionPlayer?.name || 'el jugador'}?</div>
+                    <div style={{opacity:.8, marginTop:6}}>Hype actual: <b style={{color:'#FDE68A'}}>{hypeLevel}/5</b> · elige desde Expo</div>
+                    <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginTop:14}} className="hb-two-col">
+                      <button onClick={() => onCityDecision?.('teaser')} style={{background:'rgba(15,21,48,.95)', border:'1px solid rgba(96,165,250,.45)', borderRadius:16, padding:16, color:'#fff', textAlign:'left', cursor:'pointer'}}>
+                        <div style={{fontSize:24, marginBottom:6}}>📣</div>
+                        <div style={{fontSize:20, fontWeight:900}}>Teaser</div>
+                        <div style={{opacity:.75, marginTop:6}}>Calienta al público y sube el hype.</div>
+                      </button>
+                      <button onClick={() => onCityDecision?.('release')} style={{background:'rgba(15,21,48,.95)', border:'1px solid rgba(245,158,11,.45)', borderRadius:16, padding:16, color:'#fff', textAlign:'left', cursor:'pointer'}}>
+                        <div style={{fontSize:24, marginBottom:6}}>💿</div>
+                        <div style={{fontSize:20, fontWeight:900}}>Lanzar disco</div>
+                        <div style={{opacity:.75, marginTop:6}}>Convierte hype en fans ahora.</div>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div style={{display:'grid', gap:14, alignContent:'start'}}>
+                <div className="hb-pulse" style={{padding:20, borderRadius:22, background:'linear-gradient(180deg,rgba(30,27,75,.95),rgba(15,21,48,.95))', border:'1px solid rgba(167,139,250,.25)', textAlign:'center'}}>
+                  <div style={{fontSize:52}} className="hb-glow">🎫</div>
+                  <div style={{fontSize:12, letterSpacing:1.5, opacity:.7, marginTop:8}}>TOUR STOP</div>
+                  <div style={{fontSize:34, fontWeight:900, marginTop:4}}>{landingTile.position} / 20</div>
+                  <div style={{opacity:.75, marginTop:6}}>{winnerName} llegó aquí</div>
+                </div>
+
+                <div style={{padding:16, borderRadius:18, background:'rgba(15,21,48,.9)', border:'1px solid rgba(124,131,255,.18)'}}>
+                  <div style={{fontSize:12, letterSpacing:1.4, opacity:.7, fontWeight:800}}>🎶 VIBE</div>
+                  <div style={{marginTop:10, display:'flex', gap:8, flexWrap:'wrap'}}>
+                    <span style={pill('#1E3A5F')}>Rock</span>
+                    <span style={pill('#3B1D5C')}>Pop</span>
+                    <span style={pill('#3F1A2F')}>World Tour</span>
+                  </div>
+                  <div style={{marginTop:14, fontSize:14, opacity:.75, lineHeight:1.6}}>La TV muestra el viaje. El GM decide en Expo. Los jugadores responden desde su celular.</div>
+                </div>
+
+                <button onClick={onClose} style={{padding:'14px 16px', borderRadius:14, border:'1px solid #A855F7', background:'linear-gradient(135deg,#7C3AED,#6366F1)', color:'#fff', fontWeight:900, cursor:'pointer', fontSize:15}}>
+                  Cerrar (seguir en Expo)
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>
@@ -73,6 +131,7 @@ export default function GameDisplay() {
   const [creating, setCreating] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [audioUnlocked, setAudioUnlocked] = useState(false);
+  const [dismissedTourKey, setDismissedTourKey] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioTimerRef = useRef<number | null>(null);
   const AUDIO_LIMIT_MS = 8000;
@@ -141,8 +200,9 @@ export default function GameDisplay() {
       const data = await res.json();
       if (!data?.success) throw new Error(data?.error || 'No se pudo crear sala');
       getSocket();
-      await joinRoom({ roomCode: data.roomCode, role:'gm' });
-      useRoomStore.getState().setIdentity({ roomCode: data.roomCode, role:'gm' });
+      // Display joins as public screen; GM role is reserved for Expo controller.
+      await joinRoom({ roomCode: data.roomCode, role:'display' });
+      useRoomStore.getState().setIdentity({ roomCode: data.roomCode, role:'display' });
       useRoomStore.getState().setLastAnswer(null);
       useRoomStore.getState().setError(null);
     } catch (e:any) {
@@ -181,8 +241,8 @@ export default function GameDisplay() {
     ? (winnerRoute.find((t:any) => t.position === effectivePos) || { position: effectivePos, cityId: `stop_${effectivePos}`, emoji: '🎵', act: 'tour' })
     : null;
   const tourKey = (isCorrectAnswer && isRoundResolved && winnerPlayer && effectivePos > 0) ? `${lastAnswer?.playerId}-${effectivePos}-${publicState?.round ?? 0}` : null;
-  const showTourModal = !!(isCorrectAnswer && isRoundResolved && winnerPlayer && effectivePos > 0 && tourKey);
-  if (lastAnswer) console.log('[web] render state', { correct: lastAnswer?.correct, roundResolved: lastAnswer?.roundResolved, playerId: lastAnswer?.playerId, playersCount: players.length, playerIds: players.map((p:any)=>p.id), winnerPlayer, boardPosition: winnerPlayer?.boardPosition, effectivePos, hasRoute: winnerRoute.length, landingTile, showTourModal, tourKey });
+  const showTourModal = !!(isCorrectAnswer && isRoundResolved && winnerPlayer && effectivePos > 0 && tourKey && dismissedTourKey !== tourKey);
+  if (lastAnswer) console.log('[web] render state', { correct: lastAnswer?.correct, roundResolved: lastAnswer?.roundResolved, playerId: lastAnswer?.playerId, playersCount: players.length, playerIds: players.map((p:any)=>p.id), winnerPlayer, boardPosition: winnerPlayer?.boardPosition, effectivePos, hasRoute: winnerRoute.length, landingTile, showTourModal, tourKey, dismissedTourKey });
 
   const getCity = (cityId?: string) => {
     if (!cityId) return null;
@@ -200,18 +260,59 @@ export default function GameDisplay() {
   const gameWinner = rankedPlayers[0] || null;
 
   return (
-    <div style={page}>
+    <div style={page} className="hb-page">
       <audio ref={audioRef} preload="auto" playsInline />
-      <div style={topBar}>
-        <div>
-          <div style={brand}>HITBACK <span style={{color:'#E879F9'}}>Streaming</span></div>
-          <div style={{opacity:.7, fontSize:14}}>Pantalla de juego (TV/web) · El celular controla</div>
+      <div style={topBar} className="hb-topbar">
+        <div style={{display:'flex', alignItems:'center', gap:12}}>
+          <div style={{width:44,height:44,borderRadius:14,background:'linear-gradient(135deg,#A855F7,#EC4899)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:22}}>🎵</div>
+          <div>
+            <div style={brand}>HITBACK <span style={{color:'#E879F9'}}>World Tour</span></div>
+            <div style={{opacity:.7, fontSize:13}}>La TV muestra el show · el GM controla · los jugadores responden</div>
+          </div>
         </div>
         <div style={{display:'flex', gap:10, alignItems:'center', flexWrap:'wrap'}}>
           <div style={pill(connected ? '#1f6f4a' : '#3a3a3a')}>{connected ? '🟢 Conectado' : '⚪ Desconectado'}</div>
           {roomCode && <div style={pill('#2D2A5A')}>Sala {roomCode}</div>}
         </div>
       </div>
+
+      {roomCode && !publicState?.currentRound && publicState?.status !== 'playing' && (
+        <div style={{...card, marginBottom:12, display:'flex', gap:14, alignItems:'center', flexWrap:'wrap', padding:14}}>
+          <img alt="QR para unirse" src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(`${window.location.origin}/join?code=${roomCode}`)}`} style={{width:120, height:120, borderRadius:12, background:'#fff', padding:6}} />
+          <div style={{flex:'1 1 240px'}}>
+            <div style={{fontSize:13, opacity:.75}}>Escanea para entrar</div>
+            <div style={{fontSize:34, fontWeight:900, margin:'4px 0'}}>Sala {roomCode}</div>
+            <div style={{fontSize:12, wordBreak:'break-all', opacity:.75}}>{`${window.location.origin}/join?code=${roomCode}`}</div>
+          </div>
+        </div>
+      )}
+
+      {(publicState as any)?.backstageCard && (
+        <div style={{marginBottom:14}}>
+          <BackstageCard
+            cardType={String((publicState as any).backstageCard.cardType || '')}
+            ownerId={(publicState as any).backstageCard.playerId}
+            ownerName={players.find((p:any)=>p.id===(publicState as any).backstageCard.playerId)?.name || (publicState as any).backstageCard.playerId}
+            position={(publicState as any).backstageCard.position}
+            players={players.map((p:any)=>({id:p.id,name:p.name}))}
+            canAct={true}
+            onUse={(cardType, targetPlayerId) => {
+              const bc = (publicState as any).backstageCard;
+              if (!bc) return;
+              getSocket().emit('gm:reaction_use', { sourcePlayerId: bc.playerId, cardType, targetPlayerId: targetPlayerId || null }, (ack:any) => {
+                if (!ack?.success) console.warn('reaction use failed', ack);
+              });
+            }}
+            onDiscard={() => {
+              const bc = (publicState as any).backstageCard;
+              if (!bc) return;
+              getSocket().emit('gm:backstage_discard', { playerId: bc.playerId }, (ack:any) => {
+                if (!ack?.success) console.warn('discard failed', ack);
+              });
+            }}
+          />
+        </div>
+      )}
 
       {!roomCode ? (
         <div style={{...card, textAlign:'center', padding:48}}>
@@ -231,11 +332,11 @@ export default function GameDisplay() {
           )}
 
           {publicState?.sessionId && (
-            <div style={{...card, padding:0, marginBottom:16, overflow:'hidden', minHeight:180, backgroundImage:'linear-gradient(90deg, rgba(10,10,30,.75), rgba(10,10,30,.25)), url(https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1600&q=80)', backgroundSize:'cover', backgroundPosition:'center'}}>
-              <div style={{padding:'28px 28px', display:'flex', justifyContent:'space-between', alignItems:'end', gap:16, flexWrap:'wrap', minHeight:180}}>
+            <div style={{...card, padding:0, marginBottom:16, overflow:'hidden', backgroundImage:'linear-gradient(90deg, rgba(10,10,30,.78), rgba(10,10,30,.25)), url(https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1600&q=80)', backgroundSize:'cover', backgroundPosition:'center'}}>
+              <div style={{padding:'16px 20px', display:'flex', justifyContent:'space-between', alignItems:'end', gap:12, flexWrap:'wrap'}}>
                 <div>
-                  <div style={{fontSize:14, letterSpacing:2, opacity:.75, fontWeight:800}}>WORLD TOUR</div>
-                  <div style={{fontSize:'clamp(28px,4vw,48px)', fontWeight:900, marginTop:6}}>El escenario está listo</div>
+                  <div style={{fontSize:13, letterSpacing:2, opacity:.75, fontWeight:800}}>🌍 WORLD TOUR</div>
+                  <div style={{fontSize:'clamp(22px,3.2vw,36px)', fontWeight:900, marginTop:4}}>El escenario está listo</div>
                   <div style={{opacity:.8, marginTop:6, fontSize:16}}>Ronda {publicState?.round ?? 0} · {publicState?.status === 'playing' ? 'En juego' : 'Preparando tour'}</div>
                 </div>
                 <div style={pill('#1E1B4B')}>Sala {roomCode}</div>
@@ -243,12 +344,15 @@ export default function GameDisplay() {
             </div>
           )}
 
-          <div style={grid}>
-            <div style={{...card, minHeight:460}}>
+          <div style={grid} className="hb-grid">
+            <div style={{...card, minHeight:0, border:'1px solid rgba(167,139,250,.22)'}}>
               <div style={{display:'flex', justifyContent:'space-between', gap:12, alignItems:'center', flexWrap:'wrap', marginBottom:10}}>
-                <div>
-                  <div style={label}>Ronda</div>
-                  <div style={{fontSize:22, fontWeight:800}}>{publicState?.round ?? 0} · {publicState?.status || 'lobby'}</div>
+                <div style={{display:'flex', alignItems:'center', gap:12}}>
+                  <div style={{width:44,height:44,borderRadius:14,background:'linear-gradient(135deg,#6366F1,#A855F7)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:22}}>🎶</div>
+                  <div>
+                    <div style={label}>Ronda en vivo</div>
+                    <div style={{fontSize:22, fontWeight:900}}>{publicState?.round ?? 0} <span style={{opacity:.5, fontWeight:700}}>· {publicState?.status || 'lobby'}</span></div>
+                  </div>
                 </div>
                 <div style={{display:'flex', gap:10, alignItems:'center'}}>
                   {audioUnlocked ? <div style={pill('#14532D')}>🔊 Sonido listo</div> : <div style={pill('#78350F')}>🔇 Sonido pendiente</div>}
@@ -258,11 +362,11 @@ export default function GameDisplay() {
               {question ? (
                 <>
                   <div style={label}>Pregunta</div>
-                  <div style={{fontSize:'clamp(30px,4.5vw,56px)', fontWeight:900, lineHeight:1.1, margin:'8px 0 10px'}}>{question.text || question.type}</div>
-                  <div style={{opacity:.75, marginBottom:22, fontSize:18}}>{question.icon || '🎵'} {question.type} · {question.points || 1} punto</div>
+                  <div style={{fontSize:'clamp(24px,3.6vw,44px)', fontWeight:900, lineHeight:1.1, margin:'6px 0 8px'}}>{question.text || question.type}</div>
+                  <div style={{opacity:.75, marginBottom:12, fontSize:15}}>{question.icon || '🎵'} {question.type} · {question.points || 1} punto</div>
 
                   <div style={{display:'flex', gap:12, alignItems:'center', marginBottom:22, flexWrap:'wrap'}}>
-                    <div style={{...pill(isPlaying ? '#7C2D12' : '#1E293B'), fontSize:16, padding:'10px 16px'}}>
+                    <div style={{...pill(isPlaying ? '#7C2D12' : '#1E293B'), fontSize:16, padding:'8px 12px'}}>
                       {isPlaying ? '🔊 Reproduciendo audio...' : (audioUrl ? '🎵 Audio listo' : 'Sin audio')}
                     </div>
                      {audioUrl && audioUnlocked && !isPlaying && (
@@ -278,7 +382,7 @@ export default function GameDisplay() {
                         return (
                           <div key={opt.id} style={optionCard(isWinner, isWrongPick)}>
                             <span style={optionLetter(isWinner, isWrongPick)}>{opt.id}</span>
-                            <span style={{fontSize:'clamp(22px,2.8vw,36px)'}}>{opt.text}</span>
+                            <span style={{fontSize:'clamp(18px,2.2vw,28px)'}}>{opt.text}</span>
                           </div>
                         );
                       })}
@@ -315,19 +419,19 @@ export default function GameDisplay() {
 
                   {pendingCityDecision && (
                     <div style={{marginTop:18, padding:20, borderRadius:18, background:'linear-gradient(180deg,#2a1a4a,#151b31)', border:'1px solid #8B5CF6'}}>
-                      <div style={label}>Decisión de ciudad (Hype)</div>
-                      <div style={{fontSize:28, fontWeight:900, marginTop:8}}>{decisionPlayer?.name || 'Jugador'} llegó a una ciudad</div>
-                      <div style={{opacity:.8, marginTop:6, fontSize:16}}>Hype actual: <b>{hypeLevel}</b> / 5 · Elige desde el celular</div>
-                      <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginTop:16}}>
-                        <div style={{background:'#0F1530', border:'1px solid #60A5FA', borderRadius:14, padding:16}}>
+                      <div style={label}>💿 Decisión de ciudad (Hype)</div>
+                      <div style={{fontSize:22, fontWeight:900, marginTop:6}}>{decisionPlayer?.name || 'Jugador'} llegó a una ciudad</div>
+                      <div style={{opacity:.8, marginTop:6, fontSize:16}}>Hype actual: <b>{hypeLevel}</b> / 5 · Elige aquí o en Expo</div>
+                      <div className="hb-two-col" style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginTop:16}}>
+                        <button onClick={() => { const d=(publicState as any)?.pendingCityDecision; if(!d) return; getSocket().emit('gm:city_decision',{playerId:d.playerId, position:d.position, choice:'teaser'},()=>{}); }} style={{background:'#0F1530', border:'1px solid #60A5FA', borderRadius:14, padding:16, color:'#fff', textAlign:'left', cursor:'pointer'}}>
                           <div style={{fontSize:20, fontWeight:900}}>📣 Teaser</div>
                           <div style={{opacity:.8, marginTop:6}}>Sube hype para un lanzamiento más grande.</div>
-                        </div>
-                        <div style={{background:'#0F1530', border:'1px solid #F59E0B', borderRadius:14, padding:16}}>
+                        </button>
+                        <button onClick={() => { const d=(publicState as any)?.pendingCityDecision; if(!d) return; getSocket().emit('gm:city_decision',{playerId:d.playerId, position:d.position, choice:'release'},()=>{}); }} style={{background:'#0F1530', border:'1px solid #F59E0B', borderRadius:14, padding:16, color:'#fff', textAlign:'left', cursor:'pointer'}}>
                           <div style={{fontSize:20, fontWeight:900}}>💿 Lanzar disco</div>
                           <div style={{opacity:.8, marginTop:6}}>Convierte hype en fans ahora.</div>
                           {hypeRewards.length > 0 && <div style={{marginTop:8, fontSize:13, opacity:.8}}>Recompensas: {hypeRewards.map((r,i)=>`H${i+1}=${r}`).join(' · ')}</div>}
-                        </div>
+                        </button>
                       </div>
                     </div>
                   )}
@@ -359,13 +463,13 @@ export default function GameDisplay() {
                       )}
                     </div>
                   ) : null}
-                  <div style={{textAlign:'center'}}>
-                    <div style={{fontSize:72, marginBottom:12}}>{pendingCityDecision ? '💿' : isFinished ? '🏆' : '🎧'}</div>
-                    <div style={{fontSize:36, fontWeight:900, marginBottom:10}}>
-                      {pendingCityDecision ? 'Decisión de hype pendiente' : isFinished ? 'Juego terminado' : (publicState?.status === 'playing' ? 'Listo para la siguiente ronda' : 'Listo para iniciar')}
+                  <div style={{textAlign:'center', padding:'18px 8px'}}>
+                    <div style={{fontSize:64, marginBottom:10, filter:'drop-shadow(0 0 18px rgba(168,85,247,.35))'}}>{pendingCityDecision ? '🔥💿' : isFinished ? '🏆' : '🎸⚡🎤'}</div>
+                    <div style={{fontSize:30, fontWeight:900, marginBottom:6, letterSpacing:.5}}>
+                      {pendingCityDecision ? 'Momento de decidir' : isFinished ? 'Fin del show' : (publicState?.status === 'playing' ? '¡Siguiente tema!' : '¡Que empiece el show!')}
                     </div>
-                    <div style={{opacity:.75, fontSize:20}}>
-                      {pendingCityDecision ? 'Elige Teaser o Lanzar disco desde el celular.' : isFinished ? 'Mira el resultado final en pantalla.' : (publicState?.status === 'playing' ? 'Usa el celular para pasar a la siguiente ronda.' : 'Usa el celular para iniciar el juego.')}
+                    <div style={{opacity:.7, fontSize:15}}>
+                      {pendingCityDecision ? 'Teaser o Lanzar disco — el GM decide.' : isFinished ? 'Mira el resultado final.' : (publicState?.status === 'playing' ? 'El GM lanza la próxima ronda desde Expo.' : 'El GM inicia la partida desde Expo.')}
                     </div>
                   </div>
                 </div>
@@ -400,11 +504,9 @@ export default function GameDisplay() {
                 </div>
               )}
 
-              <div style={{marginTop:20, padding:16, borderRadius:14, background:'#0f1530', border:'1px solid #2a335a'}}>
-                <div style={label}>Control</div>
-                <div style={{fontSize:16, opacity:.85, lineHeight:1.7}}>
-                  El celular controla el juego: iniciar, siguiente ronda y reproducir audio.
-                </div>
+              <div style={{marginTop:14, padding:14, borderRadius:16, background:'linear-gradient(135deg,rgba(124,58,237,.18),rgba(15,21,48,.9))', border:'1px solid rgba(167,139,250,.2)'}}>
+                <div style={{fontSize:13, fontWeight:800, color:'#D8B4FE'}}>🎸 CONTROL DEL SHOW</div>
+                <div style={{fontSize:13, opacity:.75, marginTop:4}}>El GM maneja el juego desde Expo.</div>
               </div>
             </div>
           </div>
@@ -422,16 +524,25 @@ export default function GameDisplay() {
           decisionPlayer={decisionPlayer}
           hypeLevel={hypeLevel}
           winnerPlayer={winnerPlayer}
+          onClose={() => setDismissedTourKey(tourKey)}
+          onCityDecision={(choice: 'teaser' | 'release') => {
+            const d = (publicState as any)?.pendingCityDecision;
+            if (!d) return;
+            const s = getSocket();
+            s.emit('gm:city_decision', { playerId: d.playerId, position: d.position, choice }, (ack:any) => {
+              if (!ack?.success) console.warn('city decision failed', ack);
+            });
+          }}
         />
       )}
 
       {isFinished && (
         <div style={modalOverlay}>
-          <div style={{...modalCard, textAlign:'center', maxWidth:900}}>
-            <div style={{fontSize:72, marginBottom:8}}>🏆</div>
-            <div style={pill('#7C3AED')}>FIN DEL JUEGO</div>
-            <h2 style={{fontSize:'clamp(36px,5vw,64px)', margin:'18px 0 8px', fontWeight:900}}>{gameWinner?.name || 'Ganador'}</h2>
-            <div style={{fontSize:22, opacity:.8, marginBottom:24}}>con {gameWinner?.score ?? 0} puntos</div>
+          <div className="hb-modal-card" style={{...modalCard, textAlign:'center', maxWidth:900}}>
+            <div style={{fontSize:78, marginBottom:8, filter:'drop-shadow(0 0 24px rgba(253,230,138,.35))'}}>🏆🔥</div>
+            <div style={pill('#7C3AED')}>FIN DEL SHOW</div>
+            <h2 style={{fontSize:'clamp(36px,5vw,64px)', margin:'18px 0 8px', fontWeight:900, textShadow:'0 0 40px rgba(168,85,247,.3)'}}>{gameWinner?.name || 'Ganador'}</h2>
+            <div style={{fontSize:22, opacity:.85, marginBottom:24}}>🎤 {gameWinner?.score ?? 0} puntos · leyenda del tour</div>
             <div style={{display:'grid', gap:10, textAlign:'left'}}>
               {rankedPlayers.map((p:any, i:number) => (
                 <div key={p.id} style={{display:'flex', justifyContent:'space-between', gap:12, padding:'14px 16px', borderRadius:14, background: i===0 ? 'rgba(253,230,138,.10)' : '#0F1530', border:'1px solid #2A335A'}}>
@@ -445,11 +556,11 @@ export default function GameDisplay() {
       )}
 
       {roomCode && !audioUnlocked && (
-        <div style={{...modalOverlay, background:'rgba(5,8,20,.94)'}} onClick={unlockAudio}>
+        <div className="hb-modal-overlay" style={{...modalOverlay, background:'rgba(5,8,20,.94)'}} onClick={unlockAudio}>
           <div style={{textAlign:'center', padding:30, cursor:'pointer'}}>
             <div style={{fontSize:72}}>🔊</div>
-            <h2 style={{fontSize:44, margin:'16px 0 8px', fontWeight:900}}>Activar sonido</h2>
-            <p style={{opacity:.8, fontSize:22, margin:0}}>Toca una vez esta pantalla para habilitar el audio.</p>
+            <h2 style={{fontSize:44, margin:'16px 0 8px', fontWeight:900}}>Activa el sonido</h2>
+            <p style={{opacity:.8, fontSize:20, margin:0}}>Toca la pantalla y que empiece el show 🎸</p>
             <div style={{marginTop:12, opacity:.55, fontSize:14}}>Solo la primera vez. Después el celular controla todo.</div>
           </div>
         </div>
@@ -460,19 +571,19 @@ export default function GameDisplay() {
   );
 }
 
-const page: React.CSSProperties = { maxWidth: 1500, margin:'0 auto', padding:'20px 24px 40px', fontFamily:'Inter, system-ui, sans-serif', color:'#F8FAFC' };
-const topBar: React.CSSProperties = { display:'flex', justifyContent:'space-between', alignItems:'center', gap:16, marginBottom:18, flexWrap:'wrap' };
-const brand: React.CSSProperties = { fontSize:34, fontWeight:900, letterSpacing:1 };
-const grid: React.CSSProperties = { display:'grid', gridTemplateColumns:'minmax(0,1.8fr) minmax(340px,1fr)', gap:18, alignItems:'start' };
-const card: React.CSSProperties = { background:'linear-gradient(180deg, #171d36 0%, #12182d 100%)', padding:24, borderRadius:22, border:'1px solid #2a335a', boxShadow:'0 10px 30px rgba(0,0,0,.25)' };
-const label: React.CSSProperties = { fontSize:13, textTransform:'uppercase', letterSpacing:1.4, opacity:.65, fontWeight:800 };
-const btnPrimary: React.CSSProperties = { padding:'14px 22px', borderRadius:14, border:'1px solid #6366F1', background:'#6366F1', color:'#fff', fontWeight:800, cursor:'pointer', fontSize:16 };
-const optionCard = (win:boolean, wrong:boolean): React.CSSProperties => ({ display:'flex', gap:16, alignItems:'center', padding:'18px 20px', borderRadius:16, border:`2px solid ${win ? '#34D399' : wrong ? '#F87171' : '#334155'}`, background: win ? 'rgba(16,185,129,.18)' : wrong ? 'rgba(239,68,68,.16)' : '#0F1530', fontWeight:800, minHeight:72 });
-const optionLetter = (win:boolean, wrong:boolean): React.CSSProperties => ({ width:48, height:48, borderRadius:14, display:'inline-flex', alignItems:'center', justifyContent:'center', background: win ? '#10B981' : wrong ? '#EF4444' : '#312E81', color:'#fff', fontWeight:900, flex:'0 0 auto', fontSize:22 });
-const playerRow = (leader:boolean): React.CSSProperties => ({ background: leader ? 'rgba(253,230,138,.08)' : '#0f1530', border:`1px solid ${leader ? '#FDE68A55' : '#2a335a'}`, borderRadius:16, padding:16, display:'flex', justifyContent:'space-between', alignItems:'center' });
-const avatar: React.CSSProperties = { width:52, height:52, borderRadius:14, background:'#6366F1', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:900, fontSize:22 };
-const pill = (bg:string): React.CSSProperties => ({ background:bg, padding:'10px 14px', borderRadius:999, fontSize:14, fontWeight:800 });
-const manualBox: React.CSSProperties = { marginTop:10, padding:16, borderRadius:12, background:'#2a2230', border:'1px solid #7c3f58', color:'#FBCFE8', fontSize:18 };
+const page: React.CSSProperties = { maxWidth: 1500, margin:'0 auto', padding:'18px 22px 36px', fontFamily:'Inter, system-ui, sans-serif', color:'#F8FAFC', background:'radial-gradient(1200px 500px at 20% -10%, rgba(124,58,237,.25), transparent), radial-gradient(900px 400px at 90% 0%, rgba(236,72,153,.18), transparent)' };
+const topBar: React.CSSProperties = { display:'flex', justifyContent:'space-between', alignItems:'center', gap:16, marginBottom:12, flexWrap:'wrap' };
+const brand: React.CSSProperties = { fontSize:32, fontWeight:900, letterSpacing:1, textShadow:'0 0 30px rgba(168,85,247,.35)' };
+const grid: React.CSSProperties = { display:'grid', gridTemplateColumns:'minmax(0,1.7fr) minmax(300px,1fr)', gap:14, alignItems:'start' };
+const card: React.CSSProperties = { background:'linear-gradient(180deg, rgba(24,28,58,.96) 0%, rgba(14,18,38,.96) 100%)', padding:16, borderRadius:22, border:'1px solid rgba(124,131,255,.18)', boxShadow:'0 14px 40px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04)' };
+const label: React.CSSProperties = { fontSize:12, textTransform:'uppercase', letterSpacing:1.6, opacity:.7, fontWeight:800 };
+const btnPrimary: React.CSSProperties = { padding:'12px 20px', borderRadius:14, border:'1px solid #7C3AED', background:'linear-gradient(135deg,#7C3AED,#6366F1)', color:'#fff', fontWeight:800, cursor:'pointer', fontSize:15, boxShadow:'0 8px 24px rgba(99,102,241,.28)' };
+const optionCard = (win:boolean, wrong:boolean): React.CSSProperties => ({ display:'flex', gap:14, alignItems:'center', padding:'14px 16px', borderRadius:16, border:`1px solid ${win ? '#34D399' : wrong ? '#F87171' : 'rgba(124,131,255,.25)'}`, background: win ? 'linear-gradient(135deg,rgba(16,185,129,.22),rgba(16,185,129,.08))' : wrong ? 'linear-gradient(135deg,rgba(239,68,68,.22),rgba(239,68,68,.08))' : 'linear-gradient(135deg,rgba(37,45,90,.9),rgba(18,24,48,.95))', fontWeight:800, minHeight:56, boxShadow: win ? '0 0 0 1px rgba(52,211,153,.2), 0 10px 24px rgba(16,185,129,.12)' : '0 6px 18px rgba(0,0,0,.18)' });
+const optionLetter = (win:boolean, wrong:boolean): React.CSSProperties => ({ width:46, height:46, borderRadius:14, display:'inline-flex', alignItems:'center', justifyContent:'center', background: win ? 'linear-gradient(135deg,#10B981,#34D399)' : wrong ? 'linear-gradient(135deg,#EF4444,#FB7185)' : 'linear-gradient(135deg,#6366F1,#8B5CF6)', color:'#fff', fontWeight:900, flex:'0 0 auto', fontSize:20, boxShadow:'0 8px 18px rgba(0,0,0,.2)' });
+const playerRow = (leader:boolean): React.CSSProperties => ({ background: leader ? 'linear-gradient(135deg,rgba(253,230,138,.14),rgba(124,58,237,.10))' : 'rgba(15,21,48,.9)', border:`1px solid ${leader ? '#FDE68A66' : 'rgba(124,131,255,.18)'}`, borderRadius:18, padding:14, display:'flex', justifyContent:'space-between', alignItems:'center' });
+const avatar: React.CSSProperties = { width:50, height:50, borderRadius:16, background:'linear-gradient(135deg,#7C3AED,#EC4899)', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:900, fontSize:22, boxShadow:'0 8px 18px rgba(124,58,237,.28)' };
+const pill = (bg:string): React.CSSProperties => ({ background:bg, padding:'9px 14px', borderRadius:999, fontSize:13, fontWeight:800, border:'1px solid rgba(255,255,255,.08)' });
+const manualBox: React.CSSProperties = { marginTop:10, padding:16, borderRadius:14, background:'#2a2230', border:'1px solid #7c3f58', color:'#FBCFE8', fontSize:16 };
 const resultBanner = (ok:boolean): React.CSSProperties => ({ marginTop:18, padding:'16px 18px', borderRadius:14, background: ok ? 'rgba(16,185,129,.16)' : 'rgba(239,68,68,.14)', border:`1px solid ${ok ? '#34D399' : '#F87171'}`, fontSize:24, fontWeight:700 });
 const errorBox: React.CSSProperties = { marginTop:16, padding:'12px 14px', borderRadius:12, background:'rgba(239,68,68,.12)', border:'1px solid #F87171', color:'#FCA5A5' };
 const modalOverlay: React.CSSProperties = { position:'fixed', inset:0, background:'rgba(5,8,20,.78)', display:'flex', alignItems:'center', justifyContent:'center', padding:24, zIndex:50 };
