@@ -499,27 +499,53 @@ export default function GameDisplay() {
                   {players.map((p:any, idx:number)=> {
                     const pos = Number(p.boardPosition ?? 0);
                     const pct = Math.min(100, (pos / 20) * 100);
+                    const streak = p?.effects?.lossStreak ?? 0;
+                    const bSide = !!p?.effects?.bSideActive;
+                    const frozen = !!p?.effects?.isFrozen;
+                    const badges: string[] = [];
+                    if (bSide) badges.push('🅱️ B-SIDE ACTIVO');
+                    else if (streak > 0) badges.push(`❌ Racha fallos: ${streak}/2`);
+                    if (frozen) badges.push('🧊 Congelado');
+                    if (p?.effects?.stopBlastActive) badges.push('🛑 Stop Blast');
+                    if (p?.effects?.duelActive) badges.push('⚔️ Duelo');
                     return (
-                    <div key={p.id} style={playerRow(idx === 0)}>
+                    <div key={p.id} style={{...playerRow(idx === 0), border: bSide ? '1px solid rgba(239,68,68,.5)' : (idx===0 ? '1px solid #F59E0B66' : '1px solid #2A335A'), boxShadow: bSide ? '0 0 24px rgba(239,68,68,.12)' : undefined}}>
                       <div style={{display:'flex', alignItems:'center', gap:14, flex:1}}>
-                        <div style={avatar}>{(p.name || '?').slice(0,1).toUpperCase()}</div>
+                        <div style={{...avatar, background: bSide ? 'linear-gradient(135deg,#EF4444,#F59E0B)' : 'linear-gradient(135deg,#7C3AED,#EC4899)'}}>{(p.name || '?').slice(0,1).toUpperCase()}</div>
                         <div style={{flex:1}}>
-                          <div style={{fontWeight:900, fontSize:24}}>{p.name}</div>
-                          <div style={{fontSize:13, opacity:.65, marginBottom:8}}>{p.connected ? '🟢 listo' : '⚪ sin conexión'} · Parada {pos}/20</div>
+                          <div style={{fontWeight:900, fontSize:24, display:'flex', alignItems:'center', gap:8, flexWrap:'wrap'}}>
+                            <span>{p.name}</span>
+                            {bSide && <span style={miniPill('#991B1B')}>B-SIDE</span>}
+                          </div>
+                          <div style={{fontSize:13, opacity:.65, marginBottom:8}}>{p.connected ? '🟢 listo' : '⚪ sin conexión'} · Parada {pos}/20 · 💿 Hype {p.hype ?? 0}</div>
+                          {badges.length > 0 && <div style={{display:'flex', gap:6, flexWrap:'wrap', marginBottom:8}}>{badges.map((b)=><span key={b} style={miniPill('#2A1A4A')}>{b}</span>)}</div>}
                           <div style={{height:8, background:'rgba(255,255,255,.08)', borderRadius:999, overflow:'hidden'}}>
-                            <div style={{width:`${pct}%`, height:'100%', background:'linear-gradient(90deg,#7C3AED,#E879F9)', borderRadius:999}} />
+                            <div style={{width:`${pct}%`, height:'100%', background: bSide ? 'linear-gradient(90deg,#EF4444,#F59E0B)' : 'linear-gradient(90deg,#7C3AED,#E879F9)', borderRadius:999}} />
                           </div>
                         </div>
                       </div>
-                      <div style={{fontSize:42, fontWeight:900, color:'#FDE68A', marginLeft:12}}>{p.score ?? 0}</div>
+                      <div style={{fontSize:42, fontWeight:900, color: bSide ? '#FCA5A5' : '#FDE68A', marginLeft:12}}>{p.score ?? 0}</div>
                     </div>
                   );})}
                 </div>
               )}
 
               <div style={{marginTop:14, padding:14, borderRadius:16, background:'linear-gradient(135deg,rgba(124,58,237,.18),rgba(15,21,48,.9))', border:'1px solid rgba(167,139,250,.2)'}}>
-                <div style={{fontSize:13, fontWeight:800, color:'#D8B4FE'}}>🎸 CONTROL DEL SHOW</div>
-                <div style={{fontSize:13, opacity:.75, marginTop:4}}>El GM maneja el juego desde Expo.</div>
+                <div style={{fontSize:13, fontWeight:800, color:'#D8B4FE'}}>🎸 CONTROL DEL SHOW (STREAMING)</div>
+                <div style={{fontSize:13, opacity:.75, marginTop:4}}>El GM maneja el juego desde Expo. Reglas activas en web:</div>
+                <div style={{display:'flex', gap:6, flexWrap:'wrap', marginTop:10}}>
+                  <span style={miniPill('#312E81')}>🅱️ B-Side</span>
+                  <span style={miniPill('#312E81')}>❌ Lost Streak</span>
+                  <span style={miniPill('#312E81')}>🎟️ Backstage</span>
+                  <span style={miniPill('#312E81')}>⚡ Reaction Cards</span>
+                  <span style={miniPill('#312E81')}>💿 Hype/Ciudad</span>
+                </div>
+                {((publicState as any)?.backstageCard || (publicState as any)?.pendingCityDecision) && (
+                  <div style={{marginTop:10, fontSize:12, color:'#FCD34D', fontWeight:700}}>
+                    {(publicState as any)?.pendingCityDecision ? '⏳ Hay decisión de ciudad pendiente.' : ''}
+                    {(publicState as any)?.backstageCard ? ' ⏳ Hay Backstage Card pendiente.' : ''}
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -644,6 +670,7 @@ const optionCard = (win:boolean, wrong:boolean): React.CSSProperties => ({ displ
 const optionLetter = (win:boolean, wrong:boolean): React.CSSProperties => ({ width:46, height:46, borderRadius:14, display:'inline-flex', alignItems:'center', justifyContent:'center', background: win ? 'linear-gradient(135deg,#10B981,#34D399)' : wrong ? 'linear-gradient(135deg,#EF4444,#FB7185)' : 'linear-gradient(135deg,#6366F1,#8B5CF6)', color:'#fff', fontWeight:900, flex:'0 0 auto', fontSize:20, boxShadow:'0 8px 18px rgba(0,0,0,.2)' });
 const playerRow = (leader:boolean): React.CSSProperties => ({ background: leader ? 'linear-gradient(135deg,rgba(253,230,138,.14),rgba(124,58,237,.10))' : 'rgba(15,21,48,.9)', border:`1px solid ${leader ? '#FDE68A66' : 'rgba(124,131,255,.18)'}`, borderRadius:18, padding:14, display:'flex', justifyContent:'space-between', alignItems:'center' });
 const avatar: React.CSSProperties = { width:50, height:50, borderRadius:16, background:'linear-gradient(135deg,#7C3AED,#EC4899)', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:900, fontSize:22, boxShadow:'0 8px 18px rgba(124,58,237,.28)' };
+const miniPill = (bg:string): React.CSSProperties => ({ background:bg, padding:'5px 10px', borderRadius:999, fontSize:11, fontWeight:800, border:'1px solid rgba(255,255,255,.08)', whiteSpace:'nowrap' });
 const pill = (bg:string): React.CSSProperties => ({ background:bg, padding:'9px 14px', borderRadius:999, fontSize:13, fontWeight:800, border:'1px solid rgba(255,255,255,.08)' });
 const manualBox: React.CSSProperties = { marginTop:10, padding:16, borderRadius:14, background:'#2a2230', border:'1px solid #7c3f58', color:'#FBCFE8', fontSize:16 };
 const resultBanner = (ok:boolean): React.CSSProperties => ({ marginTop:18, padding:'16px 18px', borderRadius:14, background: ok ? 'rgba(16,185,129,.16)' : 'rgba(239,68,68,.14)', border:`1px solid ${ok ? '#34D399' : '#F87171'}`, fontSize:24, fontWeight:700 });

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useRoomStore } from '../store/roomStore';
-import { joinRoom, loadPlayerToken, loadLastPlayerId, sendPlayerAnswer } from '../services/socket';
+import { getSocket, joinRoom, loadPlayerToken, loadLastPlayerId, sendPlayerAnswer } from '../services/socket';
+import BackstageCard from '../components/BackstageCard';
 
 export default function PlayerPage() {
   const nav = useNavigate();
@@ -37,6 +38,11 @@ export default function PlayerPage() {
   const iWon = Boolean(lastAnswer?.roundResolved && lastAnswer?.winnerId && lastAnswer?.winnerId === playerId);
   const someoneElseWon = Boolean(lastAnswer?.roundResolved && lastAnswer?.winnerId && lastAnswer?.winnerId !== playerId);
   const winnerName = publicState?.players?.find((p:any) => p.id === lastAnswer?.winnerId)?.name;
+  const myBackstage = (publicState as any)?.backstageCard?.playerId === playerId ? (publicState as any)?.backstageCard : null;
+  const myCityDecision = (publicState as any)?.pendingCityDecision?.playerId === playerId ? (publicState as any)?.pendingCityDecision : null;
+  const streak = (me as any)?.effects?.lossStreak ?? 0;
+  const bSide = !!(me as any)?.effects?.bSideActive;
+  const frozen = !!(me as any)?.effects?.isFrozen;
 
   useEffect(() => { setPicked(null); setSending(false); }, [roundKey]);
 
@@ -81,13 +87,70 @@ export default function PlayerPage() {
             <div style={{fontSize:12, opacity:.75}}>Sala {roomCode} · {connected ? '🟢 en línea' : '⚪ reconectando...'}</div>
           </div>
         </div>
-        <div style={{display:'flex', gap:8, alignItems:'center'}}>
+        <div style={{display:'flex', gap:8, alignItems:'center', flexWrap:'wrap'}}>
           <span style={pill}>⭐ {me?.score ?? 0} fans</span>
           <span style={pill}>📍 {me?.boardPosition ?? 0}</span>
+          <span style={pill}>💿 Hype {(me as any)?.hype ?? 0}</span>
         </div>
+        {(bSide || streak > 0 || frozen) && (
+          <div style={{width:'100%', display:'flex', gap:8, flexWrap:'wrap', marginTop:4}}>
+            {bSide && <span style={{...pill, background:'#7f1d1d', border:'1px solid #ef4444'}}>🅱️ B-SIDE ACTIVO</span>}
+            {!bSide && streak > 0 && <span style={{...pill, background:'#3f1a2f'}}>❌ Racha de fallos: {streak}/2</span>}
+            {frozen && <span style={{...pill, background:'#1e3a5f'}}>🧊 Congelado</span>}
+          </div>
+        )}
         {joining && <div style={{width:'100%', fontSize:12, opacity:.75}}>Reconectando...</div>}
         {lastError && <div style={{width:'100%', color:'#ff9aa8', fontSize:13}}>{lastError}</div>}
       </div>
+
+      {myCityDecision && (
+        <div style={{...card, padding:16, border:'1px solid #8B5CF6', background:'linear-gradient(135deg,#2a1a4a,#151b31)'}}>
+          <div style={{fontWeight:900, fontSize:18}}>💿 ¡Llegaste a una ciudad!</div>
+          <div style={{opacity:.8, marginTop:6, fontSize:14}}>Elige tu jugada:</div>
+          <div style={{marginTop:8, fontSize:13, opacity:.75}}>Hype actual: <b>{(me as any)?.hype ?? 0}</b>/5</div>
+          <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:10, marginTop:12}}>
+            <button style={{...optionBtn, background:'#102a4a', borderColor:'#60A5FA'}} onClick={() => {
+              const d = (publicState as any)?.pendingCityDecision; if (!d) return;
+              getSocket().emit('gm:city_decision', { playerId: d.playerId, position: d.position, choice: 'teaser' });
+            }}>
+              <div style={{fontSize:20}}>📣</div>
+              <div style={{fontWeight:900}}>Teaser</div>
+              <div style={{fontSize:12, opacity:.75, marginTop:4}}>Sube hype</div>
+            </button>
+            <button style={{...optionBtn, background:'#3a240f', borderColor:'#F59E0B'}} onClick={() => {
+              const d = (publicState as any)?.pendingCityDecision; if (!d) return;
+              getSocket().emit('gm:city_decision', { playerId: d.playerId, position: d.position, choice: 'release' });
+            }}>
+              <div style={{fontSize:20}}>💿</div>
+              <div style={{fontWeight:900}}>Lanzar disco</div>
+              <div style={{fontSize:12, opacity:.75, marginTop:4}}>Convierte hype en fans</div>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {myBackstage && (
+        <div style={{padding:0}}>
+          <BackstageCard
+            cardType={String(myBackstage.cardType || '')}
+            ownerId={myBackstage.playerId}
+            ownerName={me?.name || myBackstage.playerId}
+            position={myBackstage.position}
+            players={(publicState?.players || []).map((p:any)=>({id:p.id,name:p.name}))}
+            canAct={true}
+            onUse={(cardType, targetPlayerId) => {
+              getSocket().emit('gm:reaction_use', { sourcePlayerId: myBackstage.playerId, cardType, targetPlayerId: targetPlayerId || null }, (ack:any) => {
+                if (!ack?.success) console.warn('reaction use failed', ack);
+              });
+            }}
+            onDiscard={() => {
+              getSocket().emit('gm:backstage_discard', { playerId: myBackstage.playerId }, (ack:any) => {
+                if (!ack?.success) console.warn('discard failed', ack);
+              });
+            }}
+          />
+        </div>
+      )}
 
       <div style={{...card, padding:16}}>
         <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', gap:8, marginBottom:8}}>
