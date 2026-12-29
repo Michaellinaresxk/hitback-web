@@ -4,12 +4,54 @@ import { useRoomStore } from '../store/roomStore';
 const URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 let socket: Socket | null = null;
 
+const PLAYER_TOKEN_KEY = (roomCode: string, playerId: string) => `hitback:playerToken:${roomCode}:${playerId}`;
+const DISPLAY_TOKEN_KEY = (roomCode: string) => `hitback:displayToken:${roomCode}`;
+const LAST_PLAYER_KEY = (roomCode: string) => `hitback:lastPlayer:${roomCode}`;
+
+export function savePlayerToken(roomCode: string, playerId: string, token: string) {
+  try {
+    localStorage.setItem(PLAYER_TOKEN_KEY(roomCode.toUpperCase(), playerId), token);
+    localStorage.setItem(LAST_PLAYER_KEY(roomCode.toUpperCase()), playerId);
+  } catch {}
+}
+export function loadPlayerToken(roomCode: string, playerId: string): string | null {
+  try { return localStorage.getItem(PLAYER_TOKEN_KEY(roomCode.toUpperCase(), playerId)); } catch { return null; }
+}
+export function loadLastPlayerId(roomCode: string): string | null {
+  try { return localStorage.getItem(LAST_PLAYER_KEY(roomCode.toUpperCase())); } catch { return null; }
+}
+export function saveDisplayToken(roomCode: string, token: string) {
+  try { localStorage.setItem(DISPLAY_TOKEN_KEY(roomCode.toUpperCase()), token); } catch {}
+}
+export function loadDisplayToken(roomCode: string): string | null {
+  try { return localStorage.getItem(DISPLAY_TOKEN_KEY(roomCode.toUpperCase())); } catch { return null; }
+}
+export function clearPlayerToken(roomCode: string, playerId: string) {
+  try { localStorage.removeItem(PLAYER_TOKEN_KEY(roomCode.toUpperCase(), playerId)); } catch {}
+}
+
 export function getSocket() {
   if (socket) return socket;
   socket = io(URL, { transports: ['websocket', 'polling'] });
   socket.on('connect', () => {
     useRoomStore.getState().setConnected(true);
     useRoomStore.getState().setError(null);
+    // auto-rejoin on reconnect if we have identity
+    const st = useRoomStore.getState();
+    if (st.roomCode && st.role) {
+      const token = st.role === 'player' ? (st.playerToken || (st.playerId ? loadPlayerToken(st.roomCode, st.playerId) : null))
+        : st.role === 'display' ? (st.displayToken || loadDisplayToken(st.roomCode))
+        : st.gmToken;
+      socket?.emit('room:rejoin', {
+        roomCode: st.roomCode,
+        sessionId: st.sessionId || undefined,
+        role: st.role,
+        token: token || undefined,
+        playerId: st.playerId || undefined,
+      }, (ack: any) => {
+        if (ack?.success && ack.state) useRoomStore.getState().setPublicState(ack.state);
+      });
+    }
   });
   socket.on('disconnect', () => useRoomStore.getState().setConnected(false));
   socket.on('room:presence', (m) => useRoomStore.getState().setPresence(m.presence));
@@ -57,12 +99,15 @@ export async function joinRoom(payload: any) {
   return new Promise<any>((resolve) => {
     s.emit('room:join', payload, (ack: any) => {
       if (ack?.success) {
+        const token = ack.issuedToken || payload.token || null;
         useRoomStore.getState().setIdentity({
           role: ack.role, roomCode: ack.roomCode, sessionId: ack.sessionId,
           playerId: ack.playerId ?? null,
-          playerToken: ack.issuedToken || payload.token || null,
-          displayToken: ack.role === 'display' ? (ack.issuedToken || payload.token || null) : useRoomStore.getState().displayToken,
+          playerToken: ack.role === 'player' ? token : useRoomStore.getState().playerToken,
+          displayToken: ack.role === 'display' ? token : useRoomStore.getState().displayToken,
         });
+        if (ack.role === 'player' && token && ack.roomCode && ack.playerId) savePlayerToken(ack.roomCode, ack.playerId, token);
+        if (ack.role === 'display' && token && ack.roomCode) saveDisplayToken(ack.roomCode, token);
         if (ack.state) useRoomStore.getState().setPublicState(ack.state);
       } else {
         useRoomStore.getState().setError(ack?.error?.message || 'Join failed');
@@ -79,7 +124,29 @@ export function buzzPress(roundId: string) {
   });
 }
 
+export async function sendPlayerAnswer(optionId: string) {
+  const s = getSocket();
+  return new Promise<any>((resolve) => {
+    s.emit('player:answer', { optionId }, (ack: any) => {
+      if (!ack?.success) {
+        useRoomStore.getState().setError(ack?.error?.message || ack?.error?.code || 'No se pudo enviar respuesta');
+      } else {
+        useRoomStore.getState().setError(null);
+      }
+      resolve(ack);
+    });
+  });
+}
+
 export function syncRoom() {
   const s = getSocket();
   s.emit('room:sync', {});
+}
+
+export async function fetchRoomInfo(roomCode: string) {
+  const code = roomCode.trim().toUpperCase();
+  const res = await fetch(`${URL}/api/v2/game/realtime/room/${encodeURIComponent(code)}`);
+  const data = await res.json();
+  if (!res.ok || !data?.success) throw new Error(data?.error || 'No se pudo cargar la sala');
+  return data.room as { roomCode:string; sessionId:string|null; sessionBound:boolean; status:string; gmConnected:boolean; players:Array<{id:string;name:string;connected:boolean;claimed:boolean;score:number}> };
 }

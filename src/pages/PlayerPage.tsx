@@ -1,63 +1,156 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useRoomStore } from '../store/roomStore';
-import { buzzPress } from '../services/socket';
+import { joinRoom, loadPlayerToken, loadLastPlayerId, sendPlayerAnswer } from '../services/socket';
 
 export default function PlayerPage() {
-  const { connected, roomCode, playerId, publicState, ranking, phase, lastError } = useRoomStore();
-  const [roundId, setRoundId] = useState('round_test_1');
+  const nav = useNavigate();
+  const [search] = useSearchParams();
+  const { connected, roomCode, playerId, publicState, phase, lastError, lastAnswer } = useRoomStore();
+  const [joining, setJoining] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+
+  useEffect(() => {
+    const code = (roomCode || search.get('code') || '').trim().toUpperCase();
+    const pid = playerId || (code ? loadLastPlayerId(code) : null);
+    if (!code || !pid) return;
+    if (roomCode && playerId && connected) return;
+    const token = loadPlayerToken(code, pid);
+    if (!token) {
+      if (!roomCode || !playerId) nav(`/join?code=${encodeURIComponent(code)}`);
+      return;
+    }
+    setJoining(true);
+    joinRoom({ roomCode: code, role: 'player', playerId: pid, token })
+      .then((ack) => { if (!ack?.success) nav(`/join?code=${encodeURIComponent(code)}`); })
+      .finally(() => setJoining(false));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const me = useMemo(() => publicState?.players.find(p => p.id === playerId), [publicState, playerId]);
-  const myRank = ranking.find(r => r.playerId === playerId);
-  const buzzOpen = Boolean(publicState?.buzz?.open);
+  const round = publicState?.currentRound;
+  const q = round?.question as any;
+  const options = (q?.options || []) as Array<{id:string; text:string}>;
+  const roundKey = `${publicState?.sessionId || ''}-${round?.roundNumber ?? ''}`;
+  const myAnswer = lastAnswer && (lastAnswer.playerId === playerId || lastAnswer.playerId == null) ? lastAnswer : null;
+  const roundResolved = Boolean(lastAnswer?.roundResolved) || round?.status === 'resolved';
+  const iWon = Boolean(lastAnswer?.roundResolved && lastAnswer?.winnerId && lastAnswer?.winnerId === playerId);
+  const someoneElseWon = Boolean(lastAnswer?.roundResolved && lastAnswer?.winnerId && lastAnswer?.winnerId !== playerId);
+  const winnerName = publicState?.players?.find((p:any) => p.id === lastAnswer?.winnerId)?.name;
+
+  useEffect(() => { setPicked(null); setSending(false); }, [roundKey]);
+
+  const alreadyAnswered = Boolean(picked) || (Array.isArray((round as any)?.answers) && (round as any).answers.some((a:any)=>a.playerId===playerId));
+  const canAnswer = Boolean(round && round.status !== 'resolved' && !roundResolved && options.length > 0 && !alreadyAnswered && !sending && playerId);
+
+  const onAnswer = async (optionId: string) => {
+    if (!canAnswer) return;
+    setPicked(optionId);
+    setSending(true);
+    try {
+      const ack = await sendPlayerAnswer(optionId);
+      if (!ack?.success) {
+        // allow retry only if it wasn't "already answered/resolved"
+        const msg = String(ack?.error?.message || '').toLowerCase();
+        if (!(msg.includes('ya respondiste') || msg.includes('resuelta'))) setPicked(null);
+      }
+    } finally {
+      setSending(false);
+    }
+  };
+
+  if (!roomCode || !playerId) {
+    return (
+      <div style={{ maxWidth:760 }}>
+        <div style={card}>
+          <h2 style={h2}>No estás en una sala</h2>
+          <p style={{opacity:.8}}>Entra con el link o código del GM y elige tu nombre.</p>
+          <button style={btn} onClick={() => nav('/join')}>Ir a unirme</button>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div style={{ display:'grid', gap:14, maxWidth:760 }}>
-      <div style={card}>
-        <div style={{display:'flex', gap:10, flexWrap:'wrap'}}>
-          <span style={pill}>{connected ? '🟢 conectado' : '⚪ desconectado'}</span>
-          <span style={pill}>Sala: {roomCode || '-'}</span>
-          <span style={pill}>Jugador: {me?.name || playerId || '-'}</span>
-          <span style={pill}>Fase: {phase}</span>
+    <div className="hb-page" style={{ display:'grid', gap:12, maxWidth:760, margin:'0 auto', padding:'12px' }}>
+      <div style={{...card, padding:14, display:'flex', justifyContent:'space-between', alignItems:'center', gap:10, flexWrap:'wrap', background:'linear-gradient(135deg,#1b1f45,#151b31)'}}>
+        <div style={{display:'flex', alignItems:'center', gap:10}}>
+          <div style={{width:42,height:42,borderRadius:999,background:'linear-gradient(135deg,#7C3AED,#EC4899)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:20}}>🎧</div>
+          <div>
+            <div style={{fontWeight:900, fontSize:18}}>{me?.name || playerId}</div>
+            <div style={{fontSize:12, opacity:.75}}>Sala {roomCode} · {connected ? '🟢 en línea' : '⚪ reconectando...'}</div>
+          </div>
         </div>
-        {lastError && <div style={{color:'#ff9aa8', marginTop:8}}>{lastError}</div>}
+        <div style={{display:'flex', gap:8, alignItems:'center'}}>
+          <span style={pill}>⭐ {me?.score ?? 0} fans</span>
+          <span style={pill}>📍 {me?.boardPosition ?? 0}</span>
+        </div>
+        {joining && <div style={{width:'100%', fontSize:12, opacity:.75}}>Reconectando...</div>}
+        {lastError && <div style={{width:'100%', color:'#ff9aa8', fontSize:13}}>{lastError}</div>}
       </div>
 
-      <div style={card}>
-        <h2 style={h2}>Mi estado</h2>
-        <div style={{fontSize:28, fontWeight:700}}>{me?.score ?? 0} <span style={{fontSize:14, opacity:.7}}>fans</span></div>
-        <div style={{opacity:.75}}>Posición: {me?.boardPosition ?? '-'} {me?.isFrozen ? '· ❄️ frozen' : ''}</div>
-      </div>
-
-      <div style={{...card, textAlign:'center'}}>
-        <h2 style={h2}>Buzz</h2>
-        <div style={{marginBottom:10}}>
-          <label style={{fontSize:12, opacity:.75}}>Round ID (MVP manual) </label>
-          <input value={roundId} onChange={e=>setRoundId(e.target.value)} style={{padding:8, borderRadius:8, border:'1px solid #3a4678', background:'#0f1530', color:'#fff'}} />
+      <div style={{...card, padding:16}}>
+        <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', gap:8, marginBottom:8}}>
+          <h2 style={{...h2, margin:0}}>🎵 Ronda {round?.roundNumber ?? '-'}</h2>
+          <span style={{...pill, background: roundResolved ? '#3f2a12' : '#1f3a2a'}}>{roundResolved ? 'Resuelta' : (round ? 'En juego' : 'Espera')}</span>
         </div>
-        <button
-          onClick={() => buzzPress(roundId)}
-          disabled={!buzzOpen || !!myRank}
-          style={{ padding:'28px 40px', fontSize:34, fontWeight:900, borderRadius:18, border:'none', background: (!buzzOpen || !!myRank) ? '#555' : '#ff3b5c', color:'#fff', minWidth:260 }}
-        >
-          BUZZ
-        </button>
-        <div style={{marginTop:12, opacity:.85}}>
-          {!buzzOpen && !myRank && 'Espera a que el GM abra el buzz'}
-          {myRank && <span style={{color:'#7dffb2'}}>Buzz aceptado: #{myRank.rank}</span>}
-          {buzzOpen && !myRank && '¡Buzz abierto!'}
-        </div>
-      </div>
+        {!round && (
+          <div style={{textAlign:'center', padding:'24px 10px', opacity:.9}}>
+            <div style={{fontSize:44, marginBottom:8}}>🎤</div>
+            <div style={{fontWeight:800, fontSize:18}}>Listo para jugar</div>
+            <div style={{opacity:.7, marginTop:6}}>Espera a que el GM inicie la siguiente ronda...</div>
+          </div>
+        )}
 
-      <div style={card}>
-        <h2 style={h2}>Ranking</h2>
-        {!ranking.length ? <div style={{opacity:.7}}>Sin buzz todavía</div> : (
-          <ol style={{margin:0, paddingLeft:20}}>
-            {ranking.map(r => <li key={r.playerId+r.rank}>#{r.rank} {publicState?.players.find(p=>p.id===r.playerId)?.name || r.playerId}</li>)}
-          </ol>
+        {round && q && (
+          <>
+            <div style={{fontSize:12, opacity:.7, marginBottom:6}}>{q.icon || '🎶'} {q.type ? String(q.type).toUpperCase() : 'PREGUNTA'} · {q.points ?? 1} pt</div>
+            <div style={{fontSize:'clamp(20px,4vw,30px)', fontWeight:900, lineHeight:1.2, marginBottom:14}}>{q.text || 'Pregunta'}</div>
+
+            {options.length > 0 ? (
+              <div style={{display:'grid', gap:10}}>
+                {options.map((opt) => {
+                  const isPicked = picked === opt.id;
+                  const showWrong = isPicked && myAnswer && myAnswer.playerId === playerId && myAnswer.correct === false;
+                  const disabled = !canAnswer && !isPicked;
+                  return (
+                    <button key={opt.id} onClick={() => onAnswer(opt.id)} disabled={!canAnswer} style={{
+                      ...optionBtn,
+                      opacity: (!canAnswer && !isPicked) ? 0.65 : 1,
+                      borderColor: isPicked ? '#60A5FA' : '#3a4678',
+                      background: showWrong ? '#4a1d2a' : (isPicked ? '#1e2f5f' : '#0f1530'),
+                    }}>
+                      <span style={{fontWeight:900, marginRight:10}}>{opt.id}.</span>{opt.text}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div style={notice}>Esta ronda no tiene opciones automáticas. Espera la resolución del GM.</div>
+            )}
+
+            <div style={{marginTop:14, minHeight:24}}>
+              {picked && !roundResolved && myAnswer?.correct === false && myAnswer?.playerId === playerId && (
+                <span style={{color:'#FCA5A5', fontWeight:700}}>Respuesta incorrecta. Espera el resultado...</span>
+              )}
+              {picked && !roundResolved && !(myAnswer?.correct === false && myAnswer?.playerId === playerId) && (
+                <span style={{color:'#93C5FD', fontWeight:700}}>Respuesta enviada...</span>
+              )}
+              {iWon && <span style={{color:'#86EFAC', fontWeight:800}}>¡Correcto! Ganaste la ronda (+{lastAnswer?.pointsAwarded ?? 0}).</span>}
+              {someoneElseWon && <span style={{color:'#FCD34D', fontWeight:700}}>Ronda resuelta: ganó {winnerName || 'otro jugador'}.</span>}
+              {roundResolved && !lastAnswer?.winnerId && <span style={{opacity:.8}}>Ronda resuelta sin ganador.</span>}
+            </div>
+          </>
         )}
       </div>
+
+      <div style={{fontSize:11, opacity:.55, textAlign:'center'}}>⚡ La primera respuesta correcta gana. ¿Cambiaste de celu? <a href={`/join?code=${encodeURIComponent(roomCode)}`} style={{color:'#9ec1ff'}}>volver a entrar</a>.</div>
     </div>
   );
 }
-const card: React.CSSProperties = { background:'#151b31', border:'1px solid #2a335a', borderRadius:14, padding:16 };
-const h2: React.CSSProperties = { margin:'0 0 10px', fontSize:16, color:'#cdd6ff' };
-const pill: React.CSSProperties = { padding:'4px 10px', borderRadius:999, background:'#24305f', fontSize:12 };
+const card: React.CSSProperties = { background:'linear-gradient(180deg, rgba(24,28,58,.96) 0%, rgba(14,18,38,.96) 100%)', border:'1px solid rgba(124,131,255,.18)', borderRadius:20, padding:16, boxShadow:'0 12px 30px rgba(0,0,0,.28)' };
+const h2: React.CSSProperties = { margin:'0 0 10px', fontSize:16, color:'#cdd6ff', fontWeight:800 };
+const pill: React.CSSProperties = { padding:'6px 12px', borderRadius:999, background:'rgba(99,102,241,.18)', fontSize:12, fontWeight:800, border:'1px solid rgba(124,131,255,.2)' };
+const btn: React.CSSProperties = { padding:'10px 16px', borderRadius:12, border:'1px solid #7C3AED', background:'linear-gradient(135deg,#7C3AED,#6366F1)', color:'#fff', fontWeight:800, cursor:'pointer' };
+const optionBtn: React.CSSProperties = { padding:'14px 16px', borderRadius:16, border:'1px solid rgba(124,131,255,.25)', background:'linear-gradient(135deg,rgba(37,45,90,.9),rgba(18,24,48,.95))', color:'#fff', textAlign:'left', fontSize:16, cursor:'pointer', boxShadow:'0 6px 18px rgba(0,0,0,.18)' };
+const notice: React.CSSProperties = { background:'#1a2342', border:'1px solid #3a4678', padding:12, borderRadius:12, color:'#dbe4ff' };
