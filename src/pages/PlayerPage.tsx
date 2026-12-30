@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useRoomStore } from '../store/roomStore';
-import { getSocket, joinRoom, loadPlayerToken, loadLastPlayerId, sendPlayerAnswer } from '../services/socket';
+import { getSocket, joinRoom, loadPlayerToken, loadLastPlayerId, sendPlayerAnswer, sendPlayerBet } from '../services/socket';
 import BackstageCard from '../components/BackstageCard';
 import { useI18n } from '../i18n/useI18n';
 
@@ -13,6 +13,8 @@ export default function PlayerPage() {
   const [joining, setJoining] = useState(false);
   const [sending, setSending] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
+  const [betSending, setBetSending] = useState(false);
+  const [betPicked, setBetPicked] = useState<number | null>(null);
 
   useEffect(() => {
     const code = (roomCode || search.get('code') || '').trim().toUpperCase();
@@ -37,6 +39,7 @@ export default function PlayerPage() {
   const roundKey = `${publicState?.sessionId || ''}-${round?.roundNumber ?? ''}`;
   const myAnswer = lastAnswer && (lastAnswer.playerId === playerId || lastAnswer.playerId == null) ? lastAnswer : null;
   const roundResolved = Boolean(lastAnswer?.roundResolved) || round?.status === 'resolved';
+  const isBetting = round?.status === 'betting';
   const iWon = Boolean(lastAnswer?.roundResolved && lastAnswer?.winnerId && lastAnswer?.winnerId === playerId);
   const someoneElseWon = Boolean(lastAnswer?.roundResolved && lastAnswer?.winnerId && lastAnswer?.winnerId !== playerId);
   const winnerName = publicState?.players?.find((p:any) => p.id === lastAnswer?.winnerId)?.name;
@@ -46,10 +49,14 @@ export default function PlayerPage() {
   const bSide = !!(me as any)?.effects?.bSideActive;
   const frozen = !!(me as any)?.effects?.isFrozen;
 
-  useEffect(() => { setPicked(null); setSending(false); }, [roundKey]);
+  const myBet = (round as any)?.bets?.[playerId || ''] ?? null;
+  const availableTokens = Array.isArray((me as any)?.availableTokens) ? ((me as any).availableTokens as number[]) : [1,2,3];
+
+  useEffect(() => { setPicked(null); setSending(false); setBetPicked(null); setBetSending(false); }, [roundKey]);
 
   const alreadyAnswered = Boolean(picked) || (Array.isArray((round as any)?.answers) && (round as any).answers.some((a:any)=>a.playerId===playerId));
-  const canAnswer = Boolean(round && round.status !== 'resolved' && !roundResolved && options.length > 0 && !alreadyAnswered && !sending && playerId);
+  const canAnswer = Boolean(round && round.status === 'playing' && !roundResolved && options.length > 0 && !alreadyAnswered && !sending && playerId);
+  const canBet = Boolean(isBetting && playerId && !myBet && !betSending && betPicked === null);
 
   const onAnswer = async (optionId: string) => {
     if (!canAnswer) return;
@@ -58,12 +65,23 @@ export default function PlayerPage() {
     try {
       const ack = await sendPlayerAnswer(optionId);
       if (!ack?.success) {
-        // allow retry only if it wasn't "already answered/resolved"
         const msg = String(ack?.error?.message || '').toLowerCase();
         if (!(msg.includes('ya respondiste') || msg.includes('resuelta'))) setPicked(null);
       }
     } finally {
       setSending(false);
+    }
+  };
+
+  const onBet = async (tokenValue: number) => {
+    if (!canBet) return;
+    setBetPicked(tokenValue);
+    setBetSending(true);
+    try {
+      const ack = await sendPlayerBet(tokenValue);
+      if (!ack?.success) setBetPicked(null);
+    } finally {
+      setBetSending(false);
     }
   };
 
@@ -78,6 +96,8 @@ export default function PlayerPage() {
       </div>
     );
   }
+
+  const decidedBet = myBet || (betPicked !== null ? { tokenValue: betPicked } : null);
 
   return (
     <div className="hb-page" style={{ display:'grid', gap:12, maxWidth:760, margin:'0 auto', padding:'12px' }}>
@@ -157,8 +177,9 @@ export default function PlayerPage() {
       <div style={{...card, padding:16}}>
         <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', gap:8, marginBottom:8}}>
           <h2 style={{...h2, margin:0}}>{'🎵 ' + t('common.round') + ' ' + (round?.roundNumber ?? '-')}</h2>
-          <span style={{...pill, background: roundResolved ? '#3f2a12' : '#1f3a2a'}}>{roundResolved ? '✅' : (round ? '▶' : '...')}</span>
+          <span style={{...pill, background: isBetting ? '#1f2f5f' : (roundResolved ? '#3f2a12' : '#1f3a2a')}}>{isBetting ? '⏳' : (roundResolved ? '✅' : (round ? '▶' : '...'))}</span>
         </div>
+
         {!round && (
           <div style={{textAlign:'center', padding:'24px 10px', opacity:.9}}>
             <div style={{fontSize:44, marginBottom:8}}>🎤</div>
@@ -167,7 +188,63 @@ export default function PlayerPage() {
           </div>
         )}
 
-        {round && q && (
+        {isBetting && (
+          <div>
+            <div style={{fontSize:'clamp(20px,4vw,30px)', fontWeight:900, lineHeight:1.2, marginBottom:8}}>⏳ {t('player.bettingTitle')}</div>
+            <div style={{opacity:.8, marginBottom:14}}>{t('player.bettingDesc')}</div>
+            <div style={{fontSize:12, opacity:.7, marginBottom:8}}>{t('player.bettingTokens')}</div>
+            <div style={{display:'flex', gap:10, flexWrap:'wrap', marginBottom:12}}>
+              {[1,2,3].map((tok) => {
+                const used = !availableTokens.includes(tok);
+                const selected = decidedBet?.tokenValue === tok;
+                return (
+                  <button
+                    key={tok}
+                    disabled={!canBet || used}
+                    onClick={() => onBet(tok)}
+                    style={{
+                      ...optionBtn,
+                      minWidth:84,
+                      textAlign:'center',
+                      opacity: used ? 0.35 : ((!canBet && !selected) ? 0.65 : 1),
+                      borderColor: selected ? '#60A5FA' : '#3a4678',
+                      background: selected ? '#1e2f5f' : '#0f1530',
+                    }}
+                  >
+                    <div style={{fontWeight:900, fontSize:20}}>+{tok}</div>
+                    {used && <div style={{fontSize:11, opacity:.8, marginTop:4}}>{t('player.betUsed')}</div>}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              disabled={!canBet}
+              onClick={() => onBet(0)}
+              style={{
+                ...optionBtn,
+                width:'100%',
+                opacity: (!canBet && decidedBet?.tokenValue !== 0) ? 0.65 : 1,
+                borderColor: decidedBet?.tokenValue === 0 ? '#60A5FA' : '#3a4678',
+                background: decidedBet?.tokenValue === 0 ? '#1e2f5f' : '#0f1530',
+              }}
+            >
+              {t('player.betNo')}
+            </button>
+
+            <div style={{marginTop:14, minHeight:24}}>
+              {betSending && <span style={{color:'#93C5FD', fontWeight:700}}>{t('player.betSent')}</span>}
+              {!betSending && decidedBet && decidedBet.tokenValue > 0 && (
+                <span style={{color:'#86EFAC', fontWeight:800}}>✅ {t('player.betConfirmed')} +{decidedBet.tokenValue}</span>
+              )}
+              {!betSending && decidedBet && Number(decidedBet.tokenValue) === 0 && (
+                <span style={{color:'#CBD5E1', fontWeight:700}}>✅ {t('player.betConfirmedNo')}</span>
+              )}
+              {!decidedBet && !betSending && <span style={{opacity:.75}}>{t('player.betWaiting')}</span>}
+            </div>
+          </div>
+        )}
+
+        {round && !isBetting && q && (
           <>
             <div style={{fontSize:12, opacity:.7, marginBottom:6}}>{q.icon || '🎶'} {q.type ? String(q.type).toUpperCase() : 'PREGUNTA'} · {q.points ?? 1} pt</div>
             <div style={{fontSize:'clamp(20px,4vw,30px)', fontWeight:900, lineHeight:1.2, marginBottom:14}}>{q.text || 'Pregunta'}</div>
@@ -205,6 +282,14 @@ export default function PlayerPage() {
               {roundResolved && !lastAnswer?.winnerId && <span style={{opacity:.8}}>{t('player.noWinner')}</span>}
             </div>
           </>
+        )}
+
+        {round && !isBetting && !q && (
+          <div style={{textAlign:'center', padding:'24px 10px', opacity:.9}}>
+            <div style={{fontSize:44, marginBottom:8}}>🎤</div>
+            <div style={{fontWeight:800, fontSize:18}}>{t('player.ready')}</div>
+            <div style={{opacity:.7, marginTop:6}}>{t('player.wait')}</div>
+          </div>
         )}
       </div>
 

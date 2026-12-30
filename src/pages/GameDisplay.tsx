@@ -261,6 +261,9 @@ export default function GameDisplay() {
   const landingCity = getCity(landingTile?.cityId);
   const actName = landingTile?.act ? ((tourUiEs as any)?.tour?.acts?.[landingTile.act]?.name || landingTile.act) : null;
   const isFinished = publicState?.status === 'finished' || !!lastAnswer?.gameOver;
+  const isBetting = (round as any)?.status === 'betting';
+  const bets = ((round as any)?.bets || {}) as Record<string, { tokenValue: number }>;
+  const betDecisions = players.filter((p:any) => bets[p.id] !== undefined).length;
   const rankedPlayers = [...players].sort((a:any,b:any)=>(b.score ?? 0) - (a.score ?? 0));
   const gameWinner = rankedPlayers[0] || null;
 
@@ -478,15 +481,42 @@ export default function GameDisplay() {
                       )}
                     </div>
                   ) : null}
-                  <div style={{textAlign:'center', padding:'18px 8px'}}>
-                    <div style={{fontSize:64, marginBottom:10, filter:'drop-shadow(0 0 18px rgba(168,85,247,.35))'}}>{pendingCityDecision ? '🔥💿' : isFinished ? '🏆' : '🎸⚡🎤'}</div>
-                    <div style={{fontSize:30, fontWeight:900, marginBottom:6, letterSpacing:.5}}>
-                      {pendingCityDecision ? 'Momento de decidir' : isFinished ? 'Fin del show' : (publicState?.status === 'playing' ? t('display.nextTrack') : t('display.waitingShow'))}
+
+                  {isBetting ? (
+                    <div style={{padding:'8px 4px'}}>
+                      <div style={{textAlign:'center', marginBottom:18}}>
+                        <div style={{fontSize:56, marginBottom:8}}>🎰</div>
+                        <div style={{fontSize:30, fontWeight:900, marginBottom:6}}>{t('display.bettingTitle')}</div>
+                        <div style={{opacity:.75, fontSize:15}}>{t('display.bettingWaiting')}</div>
+                        <div style={{marginTop:10, display:'inline-block', ...pill('#1E1B4B')}}>{t('display.bettingReady')}: {betDecisions}/{players.length}</div>
+                      </div>
+                      <div style={{display:'grid', gap:10}}>
+                        {players.map((p:any) => {
+                          const b = bets[p.id];
+                          const decided = b !== undefined;
+                          const labelTxt = !decided
+                            ? t('display.bettingThinking')
+                            : (Number(b.tokenValue) === 0 ? t('display.betNo') : `${t('display.betToken')} +${b.tokenValue}`);
+                          return (
+                            <div key={p.id} style={{display:'flex', justifyContent:'space-between', gap:12, alignItems:'center', padding:'12px 14px', borderRadius:14, background: decided ? 'rgba(99,102,241,.14)' : 'rgba(255,255,255,.04)', border:`1px solid ${decided ? '#6366F1' : '#2A335A'}`}}>
+                              <div style={{fontWeight:800, fontSize:18}}>{p.name}</div>
+                              <div style={{fontWeight:900, color: !decided ? '#94A3B8' : (Number(b.tokenValue) === 0 ? '#CBD5E1' : '#86EFAC')}}>{labelTxt}</div>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                    <div style={{opacity:.7, fontSize:15}}>
-                      {pendingCityDecision ? 'Teaser o Lanzar disco — el GM decide.' : isFinished ? 'Mira el resultado final.' : (publicState?.status === 'playing' ? t('display.gmNext') : t('display.waitingGm'))}
+                  ) : (
+                    <div style={{textAlign:'center', padding:'18px 8px'}}>
+                      <div style={{fontSize:64, marginBottom:10, filter:'drop-shadow(0 0 18px rgba(168,85,247,.35))'}}>{pendingCityDecision ? '🔥💿' : isFinished ? '🏆' : '🎸⚡🎤'}</div>
+                      <div style={{fontSize:30, fontWeight:900, marginBottom:6, letterSpacing:.5}}>
+                        {pendingCityDecision ? 'Momento de decidir' : isFinished ? 'Fin del show' : (publicState?.status === 'playing' ? t('display.nextTrack') : t('display.waitingShow'))}
+                      </div>
+                      <div style={{opacity:.7, fontSize:15}}>
+                        {pendingCityDecision ? 'Teaser o Lanzar disco — el GM decide.' : isFinished ? 'Mira el resultado final.' : (publicState?.status === 'playing' ? t('display.gmNext') : t('display.waitingGm'))}
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               )}
             </div>
