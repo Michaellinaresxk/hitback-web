@@ -138,6 +138,20 @@ export async function sendPlayerAnswer(optionId: string) {
   });
 }
 
+export async function sendPlayerBet(tokenValue: number) {
+  const s = getSocket();
+  return new Promise<any>((resolve) => {
+    s.emit('player:bet', { tokenValue }, (ack: any) => {
+      if (!ack?.success) {
+        useRoomStore.getState().setError(ack?.error?.message || ack?.error?.code || 'No se pudo registrar la apuesta');
+      } else {
+        useRoomStore.getState().setError(null);
+      }
+      resolve(ack);
+    });
+  });
+}
+
 export function syncRoom() {
   const s = getSocket();
   s.emit('room:sync', {});

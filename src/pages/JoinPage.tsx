@@ -13,7 +13,6 @@ export default function JoinPage() {
   const [creating, setCreating] = useState(false);
   const [createdCode, setCreatedCode] = useState<string | null>(null);
   const [joinCode, setJoinCode] = useState((search.get('code') || '').toUpperCase());
-  const [role, setRole] = useState<'display'|'player'>('player');
   const [roomInfo, setRoomInfo] = useState<RoomInfo | null>(null);
   const [loadingRoom, setLoadingRoom] = useState(false);
   const [joiningId, setJoiningId] = useState<string | null>(null);

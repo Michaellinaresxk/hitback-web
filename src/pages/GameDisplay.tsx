@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getSocket, joinRoom } from '../services/socket';
 import BackstageCard from '../components/BackstageCard';
+import { useI18n } from '../i18n/useI18n';
 import { useRoomStore } from '../store/roomStore';
 import tourCitiesEs from '../data/tour-cities.es.json';
 import tourUiEs from '../data/tour-ui.es.json';
@@ -59,7 +60,7 @@ function TourModal({ landingTile, landingCity, actName, winnerName, pendingCityD
                 <span style={pill('#312E81')}>🌍 World Tour</span>
                 {actName && <span style={pill('#4C1D95')}>🎸 {actName}</span>}
               </div>
-              <button onClick={onClose} style={{padding:'9px 14px', borderRadius:10, border:'1px solid rgba(255,255,255,.12)', background:'rgba(255,255,255,.06)', color:'#fff', cursor:'pointer'}}>Cerrar</button>
+              {!(pendingCityDecision && pendingCityDecision.playerId === winnerPlayer?.id) && <button onClick={onClose} style={{padding:'9px 14px', borderRadius:10, border:'1px solid rgba(255,255,255,.12)', background:'rgba(255,255,255,.06)', color:'#fff', cursor:'pointer'}}>Cerrar</button>}
             </div>
 
             <div style={{padding:24, display:'grid', gridTemplateColumns:'minmax(0,1.4fr) minmax(260px,1fr)', gap:18}} className="hb-grid">
@@ -114,9 +115,11 @@ function TourModal({ landingTile, landingCity, actName, winnerName, pendingCityD
                   <div style={{marginTop:14, fontSize:14, opacity:.75, lineHeight:1.6}}>La TV muestra el viaje. El GM decide en Expo. Los jugadores responden desde su celular.</div>
                 </div>
 
+                {!(pendingCityDecision && pendingCityDecision.playerId === winnerPlayer?.id) ? (
                 <button onClick={onClose} style={{padding:'14px 16px', borderRadius:14, border:'1px solid #A855F7', background:'linear-gradient(135deg,#7C3AED,#6366F1)', color:'#fff', fontWeight:900, cursor:'pointer', fontSize:15}}>
                   Cerrar (seguir en Expo)
                 </button>
+                ) : <div style={{fontSize:13, opacity:.75}}>Elige Teaser o Lanzar disco para continuar.</div>}
               </div>
             </div>
           </div>
@@ -127,6 +130,7 @@ function TourModal({ landingTile, landingCity, actName, winnerName, pendingCityD
 }
 
 export default function GameDisplay() {
+  const { t } = useI18n();
   const { connected, roomCode, publicState, lastError, lastAnswer } = useRoomStore();
   const [creating, setCreating] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -241,7 +245,12 @@ export default function GameDisplay() {
     ? (winnerRoute.find((t:any) => t.position === effectivePos) || { position: effectivePos, cityId: `stop_${effectivePos}`, emoji: '🎵', act: 'tour' })
     : null;
   const tourKey = (isCorrectAnswer && isRoundResolved && winnerPlayer && effectivePos > 0) ? `${lastAnswer?.playerId}-${effectivePos}-${publicState?.round ?? 0}` : null;
-  const showTourModal = !!(isCorrectAnswer && isRoundResolved && winnerPlayer && effectivePos > 0 && tourKey && dismissedTourKey !== tourKey);
+  const pendingCityDecision = (publicState as any)?.pendingCityDecision || null;
+  const decisionPlayer = pendingCityDecision ? players.find((p:any)=>p.id===pendingCityDecision.playerId) : null;
+  const hypeRewards: number[] = ((publicState as any)?.hype?.rewards || []) as number[];
+  const hypeLevel = decisionPlayer?.hype ?? 0;
+  const pendingForWinner = !!(pendingCityDecision && winnerPlayer && pendingCityDecision.playerId === winnerPlayer.id);
+  const showTourModal = !!(isCorrectAnswer && isRoundResolved && winnerPlayer && effectivePos > 0 && tourKey && (dismissedTourKey !== tourKey || pendingForWinner));
   if (lastAnswer) console.log('[web] render state', { correct: lastAnswer?.correct, roundResolved: lastAnswer?.roundResolved, playerId: lastAnswer?.playerId, playersCount: players.length, playerIds: players.map((p:any)=>p.id), winnerPlayer, boardPosition: winnerPlayer?.boardPosition, effectivePos, hasRoute: winnerRoute.length, landingTile, showTourModal, tourKey, dismissedTourKey });
 
   const getCity = (cityId?: string) => {
@@ -251,13 +260,22 @@ export default function GameDisplay() {
   };
   const landingCity = getCity(landingTile?.cityId);
   const actName = landingTile?.act ? ((tourUiEs as any)?.tour?.acts?.[landingTile.act]?.name || landingTile.act) : null;
-  const pendingCityDecision = (publicState as any)?.pendingCityDecision || null;
-  const decisionPlayer = pendingCityDecision ? players.find((p:any)=>p.id===pendingCityDecision.playerId) : null;
-  const hypeRewards: number[] = ((publicState as any)?.hype?.rewards || []) as number[];
-  const hypeLevel = decisionPlayer?.hype ?? 0;
   const isFinished = publicState?.status === 'finished' || !!lastAnswer?.gameOver;
+  const isBetting = (round as any)?.status === 'betting';
+  const bets = ((round as any)?.bets || {}) as Record<string, { tokenValue: number }>;
+  const betDecisions = players.filter((p:any) => bets[p.id] !== undefined).length;
   const rankedPlayers = [...players].sort((a:any,b:any)=>(b.score ?? 0) - (a.score ?? 0));
   const gameWinner = rankedPlayers[0] || null;
+
+  // Fallback: show city/hype modal from server pendingCityDecision (more reliable than lastAnswer)
+  const pendingRoute: any[] = (decisionPlayer && ((publicState as any)?.worldTourRoutes?.[decisionPlayer.id] || [])) || [];
+  const pendingPos = Number(pendingCityDecision?.position ?? 0);
+  const pendingLandingTile = (pendingCityDecision && pendingPos > 0)
+    ? (pendingRoute.find((t:any)=>t.position===pendingPos) || { position: pendingPos, cityId: `stop_${pendingPos}`, emoji:'🎵', act:'tour' })
+    : null;
+  const pendingLandingCity = getCity(pendingLandingTile?.cityId);
+  const pendingActName = pendingLandingTile?.act ? ((tourUiEs as any)?.tour?.acts?.[pendingLandingTile.act]?.name || pendingLandingTile.act) : null;
+  const showPendingCityModal = !!(pendingCityDecision && pendingLandingTile && !isFinished);
 
   return (
     <div style={page} className="hb-page">
@@ -316,18 +334,18 @@ export default function GameDisplay() {
 
       {!roomCode ? (
         <div style={{...card, textAlign:'center', padding:48}}>
-          <h2 style={{margin:'0 0 10px', fontSize:42}}>Crea una sala</h2>
-          <p style={{opacity:.75, marginBottom:24, fontSize:18}}>Muestra este código y conéctate desde Expo.</p>
-          <button style={btnPrimary} onClick={createRoom} disabled={creating}>{creating?'Creando...':'Crear sala'}</button>
+          <h2 style={{margin:'0 0 10px', fontSize:42}}>{t('display.createRoom')}</h2>
+          <p style={{opacity:.75, marginBottom:24, fontSize:18}}>{t('display.createRoomDesc')}</p>
+          <button style={btnPrimary} onClick={createRoom} disabled={creating}>{creating?t('display.creating'):t('display.createBtn')}</button>
         </div>
       ) : (
         <>
           {!publicState?.sessionId && (
             <div style={{...card, textAlign:'center', padding:'36px 24px', marginBottom:16, backgroundImage:'linear-gradient(180deg, rgba(10,10,30,.35), rgba(10,10,30,.85)), url(https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=1600&q=80)', backgroundSize:'cover', backgroundPosition:'center'}}>
-              <div style={{opacity:.8, fontSize:16, marginBottom:8, letterSpacing:2}}>CÓDIGO DE SALA</div>
+              <div style={{opacity:.8, fontSize:16, marginBottom:8, letterSpacing:2}}>{t('display.lobbyCode')}</div>
               <div style={{fontSize:'clamp(64px, 12vw, 160px)', fontWeight:900, letterSpacing:10, lineHeight:1, color:'#F8FAFC', textShadow:'0 8px 30px rgba(0,0,0,.45)'}}>{roomCode}</div>
-              <div style={{marginTop:18, fontSize:22, opacity:.9}}>Escribe este código en Expo (modo Streaming)</div>
-              <div style={{marginTop:16, opacity:.65, fontSize:14}}>Conecta Expo para empezar. El sonido se activa después.</div>
+              <div style={{marginTop:18, fontSize:22, opacity:.9}}>{t('display.lobbyHint')}</div>
+              <div style={{marginTop:16, opacity:.65, fontSize:14}}>{t('display.lobbyConnect')}</div>
             </div>
           )}
 
@@ -336,7 +354,7 @@ export default function GameDisplay() {
               <div style={{padding:'16px 20px', display:'flex', justifyContent:'space-between', alignItems:'end', gap:12, flexWrap:'wrap'}}>
                 <div>
                   <div style={{fontSize:13, letterSpacing:2, opacity:.75, fontWeight:800}}>🌍 WORLD TOUR</div>
-                  <div style={{fontSize:'clamp(22px,3.2vw,36px)', fontWeight:900, marginTop:4}}>El escenario está listo</div>
+                  <div style={{fontSize:'clamp(22px,3.2vw,36px)', fontWeight:900, marginTop:4}}>{t('display.tourReady')}</div>
                   <div style={{opacity:.8, marginTop:6, fontSize:16}}>Ronda {publicState?.round ?? 0} · {publicState?.status === 'playing' ? 'En juego' : 'Preparando tour'}</div>
                 </div>
                 <div style={pill('#1E1B4B')}>Sala {roomCode}</div>
@@ -350,7 +368,7 @@ export default function GameDisplay() {
                 <div style={{display:'flex', alignItems:'center', gap:12}}>
                   <div style={{width:44,height:44,borderRadius:14,background:'linear-gradient(135deg,#6366F1,#A855F7)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:22}}>🎶</div>
                   <div>
-                    <div style={label}>Ronda en vivo</div>
+                    <div style={label}>{t('display.liveRound')}</div>
                     <div style={{fontSize:22, fontWeight:900}}>{publicState?.round ?? 0} <span style={{opacity:.5, fontWeight:700}}>· {publicState?.status || 'lobby'}</span></div>
                   </div>
                 </div>
@@ -395,12 +413,12 @@ export default function GameDisplay() {
                     <div style={{marginTop:18, display:'grid', gap:10}}>
                       <div style={resultBanner(!!lastAnswer.correct)}>
                         {lastAnswer.correct
-                          ? <>✅ <b>{lastAnswer.playerName || winnerName}</b> respondió primero y acertó. +{lastAnswer.pointsAwarded || 0} punto.</>
-                          : <>❌ <b>{lastAnswer.playerName || winnerName}</b> falló. Los demás pueden intentar.</>}
+                          ? <>✅ <b>{lastAnswer.playerName || winnerName}</b> {t('display.correct')} +{lastAnswer.pointsAwarded || 0} punto.</>
+                          : <>❌ <b>{lastAnswer.playerName || winnerName}</b> {t('display.wrong')} Los demás pueden intentar.</>}
                       </div>
                       {(lastAnswer.answers || []).length > 0 && (
                         <div style={{background:'#0F1530', border:'1px solid #2A335A', borderRadius:14, padding:14}}>
-                          <div style={label}>Respuestas</div>
+                          <div style={label}>{t('display.answers')}</div>
                           <div style={{display:'grid', gap:8, marginTop:10}}>
                             {[...(lastAnswer.answers || [])].sort((a:any,b:any)=>(a.atMs||0)-(b.atMs||0)).map((a:any, idx:number) => {
                               const p = players.find((pl:any)=>pl.id===a.playerId);
@@ -442,12 +460,12 @@ export default function GameDisplay() {
                     <div style={{marginBottom:20}}>
                       <div style={resultBanner(!!lastAnswer.correct)}>
                         {lastAnswer.correct
-                          ? <>✅ <b>{lastAnswer.playerName || winnerName}</b> respondió primero y acertó. +{lastAnswer.pointsAwarded || 0} punto.</>
-                          : <>❌ <b>{lastAnswer.playerName || winnerName}</b> falló.</>}
+                          ? <>✅ <b>{lastAnswer.playerName || winnerName}</b> {t('display.correct')} +{lastAnswer.pointsAwarded || 0} punto.</>
+                          : <>❌ <b>{lastAnswer.playerName || winnerName}</b> {t('display.wrong')}</>}
                       </div>
                       {(lastAnswer.answers || []).length > 0 && (
                         <div style={{background:'#0F1530', border:'1px solid #2A335A', borderRadius:14, padding:14, marginTop:10}}>
-                          <div style={label}>Respuestas</div>
+                          <div style={label}>{t('display.answers')}</div>
                           <div style={{display:'grid', gap:8, marginTop:10}}>
                             {[...(lastAnswer.answers || [])].sort((a:any,b:any)=>(a.atMs||0)-(b.atMs||0)).map((a:any, idx:number) => {
                               const p = players.find((pl:any)=>pl.id===a.playerId);
@@ -463,15 +481,42 @@ export default function GameDisplay() {
                       )}
                     </div>
                   ) : null}
-                  <div style={{textAlign:'center', padding:'18px 8px'}}>
-                    <div style={{fontSize:64, marginBottom:10, filter:'drop-shadow(0 0 18px rgba(168,85,247,.35))'}}>{pendingCityDecision ? '🔥💿' : isFinished ? '🏆' : '🎸⚡🎤'}</div>
-                    <div style={{fontSize:30, fontWeight:900, marginBottom:6, letterSpacing:.5}}>
-                      {pendingCityDecision ? 'Momento de decidir' : isFinished ? 'Fin del show' : (publicState?.status === 'playing' ? '¡Siguiente tema!' : '¡Que empiece el show!')}
+
+                  {isBetting ? (
+                    <div style={{padding:'8px 4px'}}>
+                      <div style={{textAlign:'center', marginBottom:18}}>
+                        <div style={{fontSize:56, marginBottom:8}}>🎰</div>
+                        <div style={{fontSize:30, fontWeight:900, marginBottom:6}}>{t('display.bettingTitle')}</div>
+                        <div style={{opacity:.75, fontSize:15}}>{t('display.bettingWaiting')}</div>
+                        <div style={{marginTop:10, display:'inline-block', ...pill('#1E1B4B')}}>{t('display.bettingReady')}: {betDecisions}/{players.length}</div>
+                      </div>
+                      <div style={{display:'grid', gap:10}}>
+                        {players.map((p:any) => {
+                          const b = bets[p.id];
+                          const decided = b !== undefined;
+                          const labelTxt = !decided
+                            ? t('display.bettingThinking')
+                            : (Number(b.tokenValue) === 0 ? t('display.betNo') : `${t('display.betToken')} +${b.tokenValue}`);
+                          return (
+                            <div key={p.id} style={{display:'flex', justifyContent:'space-between', gap:12, alignItems:'center', padding:'12px 14px', borderRadius:14, background: decided ? 'rgba(99,102,241,.14)' : 'rgba(255,255,255,.04)', border:`1px solid ${decided ? '#6366F1' : '#2A335A'}`}}>
+                              <div style={{fontWeight:800, fontSize:18}}>{p.name}</div>
+                              <div style={{fontWeight:900, color: !decided ? '#94A3B8' : (Number(b.tokenValue) === 0 ? '#CBD5E1' : '#86EFAC')}}>{labelTxt}</div>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                    <div style={{opacity:.7, fontSize:15}}>
-                      {pendingCityDecision ? 'Teaser o Lanzar disco — el GM decide.' : isFinished ? 'Mira el resultado final.' : (publicState?.status === 'playing' ? 'El GM lanza la próxima ronda desde Expo.' : 'El GM inicia la partida desde Expo.')}
+                  ) : (
+                    <div style={{textAlign:'center', padding:'18px 8px'}}>
+                      <div style={{fontSize:64, marginBottom:10, filter:'drop-shadow(0 0 18px rgba(168,85,247,.35))'}}>{pendingCityDecision ? '🔥💿' : isFinished ? '🏆' : '🎸⚡🎤'}</div>
+                      <div style={{fontSize:30, fontWeight:900, marginBottom:6, letterSpacing:.5}}>
+                        {pendingCityDecision ? 'Momento de decidir' : isFinished ? 'Fin del show' : (publicState?.status === 'playing' ? t('display.nextTrack') : t('display.waitingShow'))}
+                      </div>
+                      <div style={{opacity:.7, fontSize:15}}>
+                        {pendingCityDecision ? 'Teaser o Lanzar disco — el GM decide.' : isFinished ? 'Mira el resultado final.' : (publicState?.status === 'playing' ? t('display.gmNext') : t('display.waitingGm'))}
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               )}
             </div>
@@ -481,50 +526,109 @@ export default function GameDisplay() {
                 <h2 style={{margin:0, fontSize:30}}>Jugadores</h2>
                 <div style={{opacity:.65, fontSize:14}}>{players.length}</div>
               </div>
-              {players.length === 0 ? <div style={{opacity:.7, fontSize:18}}>Esperando conexión desde Expo...</div> : (
+              {players.length === 0 ? <div style={{opacity:.7, fontSize:18}}>{t('display.noPlayers')}</div> : (
                 <div style={{display:'grid', gap:12}}>
                   {players.map((p:any, idx:number)=> {
                     const pos = Number(p.boardPosition ?? 0);
                     const pct = Math.min(100, (pos / 20) * 100);
+                    const streak = p?.effects?.lossStreak ?? 0;
+                    const bSide = !!p?.effects?.bSideActive;
+                    const frozen = !!p?.effects?.isFrozen;
+                    const badges: string[] = [];
+                    if (bSide) badges.push('🅱️ B-SIDE ACTIVO');
+                    else if (streak > 0) badges.push(`❌ Racha fallos: ${streak}/2`);
+                    if (frozen) badges.push('🧊 Congelado');
+                    if (p?.effects?.stopBlastActive) badges.push('🛑 Stop Blast');
+                    if (p?.effects?.duelActive) badges.push('⚔️ Duelo');
                     return (
-                    <div key={p.id} style={playerRow(idx === 0)}>
+                    <div key={p.id} style={{...playerRow(idx === 0), border: bSide ? '1px solid rgba(239,68,68,.5)' : (idx===0 ? '1px solid #F59E0B66' : '1px solid #2A335A'), boxShadow: bSide ? '0 0 24px rgba(239,68,68,.12)' : undefined}}>
                       <div style={{display:'flex', alignItems:'center', gap:14, flex:1}}>
-                        <div style={avatar}>{(p.name || '?').slice(0,1).toUpperCase()}</div>
+                        <div style={{...avatar, background: bSide ? 'linear-gradient(135deg,#EF4444,#F59E0B)' : 'linear-gradient(135deg,#7C3AED,#EC4899)'}}>{(p.name || '?').slice(0,1).toUpperCase()}</div>
                         <div style={{flex:1}}>
-                          <div style={{fontWeight:900, fontSize:24}}>{p.name}</div>
-                          <div style={{fontSize:13, opacity:.65, marginBottom:8}}>{p.connected ? '🟢 listo' : '⚪ sin conexión'} · Parada {pos}/20</div>
+                          <div style={{fontWeight:900, fontSize:24, display:'flex', alignItems:'center', gap:8, flexWrap:'wrap'}}>
+                            <span>{p.name}</span>
+                            {bSide && <span style={miniPill('#991B1B')}>B-SIDE</span>}
+                          </div>
+                          <div style={{fontSize:13, opacity:.65, marginBottom:8}}>{p.connected ? '🟢 listo' : '⚪ sin conexión'} · Parada {pos}/20 · 💿 Hype {p.hype ?? 0}</div>
+                          {badges.length > 0 && <div style={{display:'flex', gap:6, flexWrap:'wrap', marginBottom:8}}>{badges.map((b)=><span key={b} style={miniPill('#2A1A4A')}>{b}</span>)}</div>}
                           <div style={{height:8, background:'rgba(255,255,255,.08)', borderRadius:999, overflow:'hidden'}}>
-                            <div style={{width:`${pct}%`, height:'100%', background:'linear-gradient(90deg,#7C3AED,#E879F9)', borderRadius:999}} />
+                            <div style={{width:`${pct}%`, height:'100%', background: bSide ? 'linear-gradient(90deg,#EF4444,#F59E0B)' : 'linear-gradient(90deg,#7C3AED,#E879F9)', borderRadius:999}} />
                           </div>
                         </div>
                       </div>
-                      <div style={{fontSize:42, fontWeight:900, color:'#FDE68A', marginLeft:12}}>{p.score ?? 0}</div>
+                      <div style={{fontSize:42, fontWeight:900, color: bSide ? '#FCA5A5' : '#FDE68A', marginLeft:12}}>{p.score ?? 0}</div>
                     </div>
                   );})}
                 </div>
               )}
 
               <div style={{marginTop:14, padding:14, borderRadius:16, background:'linear-gradient(135deg,rgba(124,58,237,.18),rgba(15,21,48,.9))', border:'1px solid rgba(167,139,250,.2)'}}>
-                <div style={{fontSize:13, fontWeight:800, color:'#D8B4FE'}}>🎸 CONTROL DEL SHOW</div>
-                <div style={{fontSize:13, opacity:.75, marginTop:4}}>El GM maneja el juego desde Expo.</div>
+                <div style={{fontSize:13, fontWeight:800, color:'#D8B4FE'}}>{'🎸 ' + t('display.control')}</div>
+                <div style={{fontSize:13, opacity:.75, marginTop:4}}>{t('display.controlDesc')}</div>
+                <div style={{display:'flex', gap:6, flexWrap:'wrap', marginTop:10}}>
+                  <span style={miniPill('#312E81')}>🅱️ B-Side</span>
+                  <span style={miniPill('#312E81')}>❌ Lost Streak</span>
+                  <span style={miniPill('#312E81')}>🎟️ Backstage</span>
+                  <span style={miniPill('#312E81')}>⚡ Reaction Cards</span>
+                  <span style={miniPill('#312E81')}>💿 Hype/Ciudad</span>
+                </div>
+                {((publicState as any)?.backstageCard || (publicState as any)?.pendingCityDecision) && (
+                  <div style={{marginTop:10, fontSize:12, color:'#FCD34D', fontWeight:700}}>
+                    {(publicState as any)?.pendingCityDecision ? t('display.pendingCity') : ''}
+                    {(publicState as any)?.backstageCard ? t('display.pendingBackstage') : ''}
+                  </div>
+                )}
               </div>
             </div>
           </div>
         </>
       )}
 
-      {showTourModal && landingTile && !isFinished && (
+      {(publicState as any)?.backstageCard && !isFinished && (
+        <div style={modalOverlay} className="hb-modal-overlay">
+          <div style={{...modalCard, maxWidth:900}} className="hb-modal-card">
+            <div style={{marginBottom:12, display:'flex', justifyContent:'space-between', gap:10, alignItems:'center'}}>
+              <div style={{fontSize:13, letterSpacing:1.5, color:'#FCD34D', fontWeight:800}}>🎸 BACKSTAGE MOMENT</div>
+              <div style={{fontSize:12, opacity:.7}}>Resuelve para continuar</div>
+            </div>
+            <BackstageCard
+              cardType={String((publicState as any).backstageCard.cardType || '')}
+              ownerId={(publicState as any).backstageCard.playerId}
+              ownerName={players.find((p:any)=>p.id===(publicState as any).backstageCard.playerId)?.name || (publicState as any).backstageCard.playerId}
+              position={(publicState as any).backstageCard.position}
+              players={players.map((p:any)=>({id:p.id,name:p.name}))}
+              canAct={true}
+              onUse={(cardType, targetPlayerId) => {
+                const bc = (publicState as any).backstageCard;
+                if (!bc) return;
+                getSocket().emit('gm:reaction_use', { sourcePlayerId: bc.playerId, cardType, targetPlayerId: targetPlayerId || null }, (ack:any) => {
+                  if (!ack?.success) console.warn('reaction use failed', ack);
+                });
+              }}
+              onDiscard={() => {
+                const bc = (publicState as any).backstageCard;
+                if (!bc) return;
+                getSocket().emit('gm:backstage_discard', { playerId: bc.playerId }, (ack:any) => {
+                  if (!ack?.success) console.warn('discard failed', ack);
+                });
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {showPendingCityModal && pendingLandingTile && (
         <TourModal
-          key={tourKey || 'tour'}
-          landingTile={landingTile}
-          landingCity={landingCity}
-          actName={actName}
-          winnerName={winnerName}
+          key={`pending-${pendingCityDecision?.playerId}-${pendingCityDecision?.position}`}
+          landingTile={pendingLandingTile}
+          landingCity={pendingLandingCity}
+          actName={pendingActName}
+          winnerName={decisionPlayer?.name || 'Jugador'}
           pendingCityDecision={pendingCityDecision}
           decisionPlayer={decisionPlayer}
           hypeLevel={hypeLevel}
-          winnerPlayer={winnerPlayer}
-          onClose={() => setDismissedTourKey(tourKey)}
+          winnerPlayer={decisionPlayer}
+          onClose={() => { /* bloqueado hasta decidir */ }}
           onCityDecision={(choice: 'teaser' | 'release') => {
             const d = (publicState as any)?.pendingCityDecision;
             if (!d) return;
@@ -533,6 +637,22 @@ export default function GameDisplay() {
               if (!ack?.success) console.warn('city decision failed', ack);
             });
           }}
+        />
+      )}
+
+      {!showPendingCityModal && showTourModal && landingTile && !isFinished && (
+        <TourModal
+          key={tourKey || 'tour'}
+          landingTile={landingTile}
+          landingCity={landingCity}
+          actName={actName}
+          winnerName={winnerName}
+          pendingCityDecision={null}
+          decisionPlayer={null}
+          hypeLevel={0}
+          winnerPlayer={winnerPlayer}
+          onClose={() => setDismissedTourKey(tourKey)}
+          onCityDecision={() => {}}
         />
       )}
 
@@ -582,6 +702,7 @@ const optionCard = (win:boolean, wrong:boolean): React.CSSProperties => ({ displ
 const optionLetter = (win:boolean, wrong:boolean): React.CSSProperties => ({ width:46, height:46, borderRadius:14, display:'inline-flex', alignItems:'center', justifyContent:'center', background: win ? 'linear-gradient(135deg,#10B981,#34D399)' : wrong ? 'linear-gradient(135deg,#EF4444,#FB7185)' : 'linear-gradient(135deg,#6366F1,#8B5CF6)', color:'#fff', fontWeight:900, flex:'0 0 auto', fontSize:20, boxShadow:'0 8px 18px rgba(0,0,0,.2)' });
 const playerRow = (leader:boolean): React.CSSProperties => ({ background: leader ? 'linear-gradient(135deg,rgba(253,230,138,.14),rgba(124,58,237,.10))' : 'rgba(15,21,48,.9)', border:`1px solid ${leader ? '#FDE68A66' : 'rgba(124,131,255,.18)'}`, borderRadius:18, padding:14, display:'flex', justifyContent:'space-between', alignItems:'center' });
 const avatar: React.CSSProperties = { width:50, height:50, borderRadius:16, background:'linear-gradient(135deg,#7C3AED,#EC4899)', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:900, fontSize:22, boxShadow:'0 8px 18px rgba(124,58,237,.28)' };
+const miniPill = (bg:string): React.CSSProperties => ({ background:bg, padding:'5px 10px', borderRadius:999, fontSize:11, fontWeight:800, border:'1px solid rgba(255,255,255,.08)', whiteSpace:'nowrap' });
 const pill = (bg:string): React.CSSProperties => ({ background:bg, padding:'9px 14px', borderRadius:999, fontSize:13, fontWeight:800, border:'1px solid rgba(255,255,255,.08)' });
 const manualBox: React.CSSProperties = { marginTop:10, padding:16, borderRadius:14, background:'#2a2230', border:'1px solid #7c3f58', color:'#FBCFE8', fontSize:16 };
 const resultBanner = (ok:boolean): React.CSSProperties => ({ marginTop:18, padding:'16px 18px', borderRadius:14, background: ok ? 'rgba(16,185,129,.16)' : 'rgba(239,68,68,.14)', border:`1px solid ${ok ? '#34D399' : '#F87171'}`, fontSize:24, fontWeight:700 });
