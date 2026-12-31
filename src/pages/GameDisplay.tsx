@@ -562,23 +562,7 @@ export default function GameDisplay() {
                 </div>
               )}
 
-              <div style={{marginTop:14, padding:14, borderRadius:16, background:'linear-gradient(135deg,rgba(124,58,237,.18),rgba(15,21,48,.9))', border:'1px solid rgba(167,139,250,.2)'}}>
-                <div style={{fontSize:13, fontWeight:800, color:'#D8B4FE'}}>{'🎸 ' + t('display.control')}</div>
-                <div style={{fontSize:13, opacity:.75, marginTop:4}}>{t('display.controlDesc')}</div>
-                <div style={{display:'flex', gap:6, flexWrap:'wrap', marginTop:10}}>
-                  <span style={miniPill('#312E81')}>🅱️ B-Side</span>
-                  <span style={miniPill('#312E81')}>❌ Lost Streak</span>
-                  <span style={miniPill('#312E81')}>🎟️ Backstage</span>
-                  <span style={miniPill('#312E81')}>⚡ Reaction Cards</span>
-                  <span style={miniPill('#312E81')}>💿 Hype/Ciudad</span>
-                </div>
-                {((publicState as any)?.backstageCard || (publicState as any)?.pendingCityDecision) && (
-                  <div style={{marginTop:10, fontSize:12, color:'#FCD34D', fontWeight:700}}>
-                    {(publicState as any)?.pendingCityDecision ? t('display.pendingCity') : ''}
-                    {(publicState as any)?.backstageCard ? t('display.pendingBackstage') : ''}
-                  </div>
-                )}
-              </div>
+
             </div>
           </div>
         </>
