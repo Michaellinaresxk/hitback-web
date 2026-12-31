@@ -346,6 +346,9 @@ export default function GameDisplay() {
               <div style={{fontSize:'clamp(64px, 12vw, 160px)', fontWeight:900, letterSpacing:10, lineHeight:1, color:'#F8FAFC', textShadow:'0 8px 30px rgba(0,0,0,.45)'}}>{roomCode}</div>
               <div style={{marginTop:18, fontSize:22, opacity:.9}}>{t('display.lobbyHint')}</div>
               <div style={{marginTop:16, opacity:.65, fontSize:14}}>{t('display.lobbyConnect')}</div>
+              <div style={{marginTop:14, fontSize:16, color:'#C7D2FE', fontWeight:700}}>
+                {players.length > 0 ? `Jugadores en sala: ${players.filter((p:any)=>p.connected).length}/${players.length} conectados` : 'Esperando que los jugadores entren a la sala...'}
+              </div>
             </div>
           )}
 

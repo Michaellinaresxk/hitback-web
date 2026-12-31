@@ -16,6 +16,8 @@ export default function JoinPage() {
   const [roomInfo, setRoomInfo] = useState<RoomInfo | null>(null);
   const [loadingRoom, setLoadingRoom] = useState(false);
   const [joiningId, setJoiningId] = useState<string | null>(null);
+  const [showGmTools, setShowGmTools] = useState(false);
+  const fromQr = !!(search.get('code') || '').trim();
 
   const shareUrl = useMemo(() => {
     const code = (joinCode || createdCode || '').trim().toUpperCase();
@@ -163,6 +165,7 @@ export default function JoinPage() {
         {lastError && <div style={{marginTop:10, color:'#ff9aa8'}}>{lastError}</div>}
       </div>
 
+      {(!fromQr || showGmTools) ? (
       <div style={card}>
         <h2 style={{marginTop:0, fontSize:18}}>Soy GM / pantalla</h2>
         <p style={{opacity:.75}}>Crea la sala, compártela y luego vincúlala desde Expo (modo Streaming) usando el mismo código.</p>
@@ -186,6 +189,11 @@ export default function JoinPage() {
           </div>
         )}
       </div>
+      ) : (
+        <div style={{textAlign:'center'}}>
+          <button onClick={() => setShowGmTools(true)} style={{...btnSecondary, opacity:.8}}>Soy GM / pantalla</button>
+        </div>
+      )}
     </div>
   );
 }
