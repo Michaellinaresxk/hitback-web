@@ -197,7 +197,57 @@ export default function GameDisplay() {
     return () => window.removeEventListener('hitback:play-audio', handler);
   }, [audioUrl]);
 
+  // If audio becomes unlocked after a round is already loaded, try once.
+  useEffect(() => {
+    if (!audioUnlocked || !audioUrl) return;
+    const a = audioRef.current;
+    if (!a) return;
+    if (!a.paused) return;
+    const t = window.setTimeout(() => { void a.play().catch(() => {}); }, 150);
+    return () => window.clearTimeout(t);
+  }, [audioUnlocked, audioUrl, roundKey]);
+
+  const unlockAudio = async () => {
+    const a = audioRef.current;
+    if (!a) { setAudioUnlocked(true); return; }
+    try {
+      a.muted = false;
+      a.volume = 1;
+      // Always do a gesture-safe unlock attempt. If no track yet, play/pause a silent-ish no-op.
+      if (audioUrl) {
+        if (a.src !== audioUrl) a.src = audioUrl;
+        await a.play().catch(() => {});
+      } else {
+        // Use an empty media play attempt then pause; src may be empty, so just mark unlocked.
+        // The real track will auto-play on next round because audioUnlocked will be true.
+        try { await a.play(); } catch {}
+        a.pause();
+        a.currentTime = 0;
+      }
+      setAudioUnlocked(true);
+    } catch {
+      // Even if browser rejects, keep unlocked state so next user gesture/round can retry cleanly.
+      setAudioUnlocked(true);
+    }
+  };
+
+  // Browsers require a user gesture for audio. Unlock on first interaction (TV remote key/click/touch).
+  useEffect(() => {
+    if (audioUnlocked) return;
+    const handler = () => { void unlockAudio(); };
+    window.addEventListener('pointerdown', handler);
+    window.addEventListener('keydown', handler);
+    window.addEventListener('touchstart', handler);
+    return () => {
+      window.removeEventListener('pointerdown', handler);
+      window.removeEventListener('keydown', handler);
+      window.removeEventListener('touchstart', handler);
+    };
+  }, [audioUnlocked, audioUrl]);
+
   const createRoom = async () => {
+    // Important: unlock audio inside the user click gesture (TV/computer setup click).
+    void unlockAudio();
     setCreating(true);
     try {
       const res = await fetch(`${API}/api/v2/game/realtime/room`, { method:'POST' });
@@ -212,24 +262,6 @@ export default function GameDisplay() {
     } catch (e:any) {
       useRoomStore.getState().setError(e.message || 'Error creando sala');
     } finally { setCreating(false); }
-  };
-
-  const unlockAudio = async () => {
-    const a = audioRef.current;
-    if (!a) { setAudioUnlocked(true); return; }
-    try {
-      a.muted = false;
-      if (audioUrl) {
-        if (a.src !== audioUrl) a.src = audioUrl;
-        await a.play().catch(() => {});
-      } else {
-        // unlock with a tiny silent gesture-safe no-op; don't disrupt state
-        a.pause();
-      }
-      setAudioUnlocked(true);
-    } catch {
-      setAudioUnlocked(true);
-    }
   };
 
   const isCorrectAnswer = !!(lastAnswer?.correct ?? lastAnswer?.isCorrect);
@@ -663,14 +695,18 @@ export default function GameDisplay() {
       )}
 
       {roomCode && !audioUnlocked && (
-        <div className="hb-modal-overlay" style={{...modalOverlay, background:'rgba(5,8,20,.94)'}} onClick={unlockAudio}>
-          <div style={{textAlign:'center', padding:30, cursor:'pointer'}}>
-            <div style={{fontSize:72}}>🔊</div>
-            <h2 style={{fontSize:44, margin:'16px 0 8px', fontWeight:900}}>Activa el sonido</h2>
-            <p style={{opacity:.8, fontSize:20, margin:0}}>Toca la pantalla y que empiece el show 🎸</p>
-            <div style={{marginTop:12, opacity:.55, fontSize:14}}>Solo la primera vez. Después el celular controla todo.</div>
-          </div>
-        </div>
+        <button
+          onClick={() => { void unlockAudio(); }}
+          style={{
+            position:'fixed', right:18, bottom:18, zIndex:60,
+            background:'rgba(15,23,42,.92)', color:'#F8FAFC',
+            border:'1px solid #6366F1', borderRadius:14,
+            padding:'12px 16px', fontWeight:800, cursor:'pointer',
+            boxShadow:'0 10px 30px rgba(0,0,0,.35)'
+          }}
+        >
+          🔊 Activar sonido
+        </button>
       )}
 
       {lastError && <div style={errorBox}>{lastError}</div>}
