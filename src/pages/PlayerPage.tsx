@@ -15,6 +15,7 @@ export default function PlayerPage() {
   const [picked, setPicked] = useState<string | null>(null);
   const [betSending, setBetSending] = useState(false);
   const [betPicked, setBetPicked] = useState<number | null>(null);
+  const [showBetModal, setShowBetModal] = useState(false);
 
   useEffect(() => {
     const code = (roomCode || search.get('code') || '').trim().toUpperCase();
@@ -52,7 +53,7 @@ export default function PlayerPage() {
   const myBet = (round as any)?.bets?.[playerId || ''] ?? null;
   const availableTokens = Array.isArray((me as any)?.availableTokens) ? ((me as any).availableTokens as number[]) : [1,2,3];
 
-  useEffect(() => { setPicked(null); setSending(false); setBetPicked(null); setBetSending(false); }, [roundKey]);
+  useEffect(() => { setPicked(null); setSending(false); setBetPicked(null); setBetSending(false); setShowBetModal(false); }, [roundKey]);
 
   const alreadyAnswered = Boolean(picked) || (Array.isArray((round as any)?.answers) && (round as any).answers.some((a:any)=>a.playerId===playerId));
   const canAnswer = Boolean(round && round.status === 'playing' && !roundResolved && options.length > 0 && !alreadyAnswered && !sending && playerId);
@@ -192,44 +193,16 @@ export default function PlayerPage() {
           <div>
             <div style={{fontSize:'clamp(20px,4vw,30px)', fontWeight:900, lineHeight:1.2, marginBottom:8}}>⏳ {t('player.bettingTitle')}</div>
             <div style={{opacity:.8, marginBottom:14}}>{t('player.bettingDesc')}</div>
-            <div style={{fontSize:12, opacity:.7, marginBottom:8}}>{t('player.bettingTokens')}</div>
-            <div style={{display:'flex', gap:10, flexWrap:'wrap', marginBottom:12}}>
-              {[1,2,3].map((tok) => {
-                const used = !availableTokens.includes(tok);
-                const selected = decidedBet?.tokenValue === tok;
-                return (
-                  <button
-                    key={tok}
-                    disabled={!canBet || used}
-                    onClick={() => onBet(tok)}
-                    style={{
-                      ...optionBtn,
-                      minWidth:84,
-                      textAlign:'center',
-                      opacity: used ? 0.35 : ((!canBet && !selected) ? 0.65 : 1),
-                      borderColor: selected ? '#60A5FA' : '#3a4678',
-                      background: selected ? '#1e2f5f' : '#0f1530',
-                    }}
-                  >
-                    <div style={{fontWeight:900, fontSize:20}}>+{tok}</div>
-                    {used && <div style={{fontSize:11, opacity:.8, marginTop:4}}>{t('player.betUsed')}</div>}
-                  </button>
-                );
-              })}
-            </div>
-            <button
-              disabled={!canBet}
-              onClick={() => onBet(0)}
-              style={{
-                ...optionBtn,
-                width:'100%',
-                opacity: (!canBet && decidedBet?.tokenValue !== 0) ? 0.65 : 1,
-                borderColor: decidedBet?.tokenValue === 0 ? '#60A5FA' : '#3a4678',
-                background: decidedBet?.tokenValue === 0 ? '#1e2f5f' : '#0f1530',
-              }}
-            >
-              {t('player.betNo')}
-            </button>
+
+            {!decidedBet && (
+              <button
+                disabled={!canBet}
+                onClick={() => setShowBetModal(true)}
+                style={{...btn, width:'100%', padding:'16px 18px', fontSize:18, opacity: !canBet ? 0.65 : 1}}
+              >
+                🎰 Apostar
+              </button>
+            )}
 
             <div style={{marginTop:14, minHeight:24}}>
               {betSending && <span style={{color:'#93C5FD', fontWeight:700}}>{t('player.betSent')}</span>}
@@ -294,6 +267,51 @@ export default function PlayerPage() {
       </div>
 
       <div style={{fontSize:11, opacity:.55, textAlign:'center'}}>⚡ La primera respuesta correcta gana. ¿Cambiaste de celu? <a href={`/join?code=${encodeURIComponent(roomCode)}`} style={{color:'#9ec1ff'}}>volver a entrar</a>.</div>
+
+      {showBetModal && isBetting && !decidedBet && (
+        <div style={{position:'fixed', inset:0, background:'rgba(0,0,0,.65)', display:'flex', alignItems:'center', justifyContent:'center', padding:16, zIndex:1000}}>
+          <div style={{...card, width:'100%', maxWidth:520, padding:20}}>
+            <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:10}}>
+              <div>
+                <div style={{fontSize:12, opacity:.7, fontWeight:800}}>{t('common.round')} {round?.roundNumber ?? '-'}</div>
+                <div style={{fontSize:24, fontWeight:900}}>🎰 Apostar</div>
+              </div>
+              <button onClick={() => setShowBetModal(false)} style={{background:'transparent', border:'none', color:'#fff', fontSize:22, cursor:'pointer'}}>✕</button>
+            </div>
+            <div style={{opacity:.8, marginBottom:14, fontSize:14}}>{t('player.bettingDesc')}</div>
+            <div style={{fontSize:12, opacity:.7, marginBottom:8}}>{t('player.bettingTokens')}</div>
+            <div style={{display:'grid', gridTemplateColumns:'repeat(3, 1fr)', gap:10, marginBottom:12}}>
+              {[1,2,3].map((tok) => {
+                const used = !availableTokens.includes(tok);
+                return (
+                  <button
+                    key={tok}
+                    disabled={!canBet || used}
+                    onClick={async () => { await onBet(tok); setShowBetModal(false); }}
+                    style={{
+                      ...optionBtn,
+                      textAlign:'center',
+                      opacity: used ? 0.35 : (!canBet ? 0.65 : 1),
+                      borderColor: '#3a4678',
+                      background: '#0f1530',
+                    }}
+                  >
+                    <div style={{fontWeight:900, fontSize:24}}>+{tok}</div>
+                    <div style={{fontSize:11, opacity:.8, marginTop:4}}>{used ? t('player.betUsed') : 'Token'}</div>
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              disabled={!canBet}
+              onClick={async () => { await onBet(0); setShowBetModal(false); }}
+              style={{...optionBtn, width:'100%', opacity: !canBet ? 0.65 : 1}}
+            >
+              {t('player.betNo')}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
