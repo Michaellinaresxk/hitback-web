@@ -4,7 +4,7 @@ import { useI18n } from '../i18n/useI18n';
 import { fill } from '../utils/reactionEffects';
 import { getCity } from '../utils/tourCity';
 
-const FLIGHT_MS = 5000;
+export const FLIGHT_MS = 5000;
 const CITY_MS = 10000;
 const EFFECT_VOLUME = 0.3;
 const ROUTE = 'M90 250 Q500 10 910 250';
@@ -17,13 +17,15 @@ type Props = {
   playerName: string;
   /** The player still has to choose what to do in the city. */
   deciding: boolean;
+  /** The plane lands backstage: its card comes next, without the city poster. */
+  toBackstage: boolean;
   /** False while a song plays: effects never cover the music. */
   canPlaySound: () => boolean;
   onDone: () => void;
 };
 
 /** The flight to the next city and its poster. Nobody has to touch the TV. */
-export default function CityArrival({ cityId, fromCityId, position, actName, playerName, deciding, canPlaySound, onDone }: Props) {
+export default function CityArrival({ cityId, fromCityId, position, actName, playerName, deciding, toBackstage, canPlaySound, onDone }: Props) {
   const { t, lang } = useI18n();
   const [landed, setLanded] = useState(false);
 
@@ -41,6 +43,9 @@ export default function CityArrival({ cityId, fromCityId, position, actName, pla
     const end = window.setTimeout(onDone, FLIGHT_MS + CITY_MS);
     return () => { window.clearTimeout(landing); window.clearTimeout(end); sound?.pause(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const skipPoster = landed && toBackstage;
+  useEffect(() => { if (skipPoster) onDone(); }, [skipPoster]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const place = getCity(lang, cityId);
   const city = place.city || fill(t('cards.stop'), { n: position });

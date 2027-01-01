@@ -289,6 +289,30 @@ button.hb-option:active:not(:disabled) { transform: translateY(3px); }
 .hb-poster-foot { display: grid; grid-template-columns: 1.3fr 1fr; gap: 4vw; align-items: center; font-size: clamp(16px, 1.5vw, 22px); }
 @media (max-width: 760px) { .hb-poster-foot { grid-template-columns: 1fr; } }
 
+/* Reaction card: cover of a gossip magazine */
+.hb-cover-page {
+  position: relative; min-height: 100%; display: flex; flex-direction: column; gap: 3vh; padding: 3.5vh 5vw 4.5vh;
+  background: linear-gradient(180deg, rgba(15, 23, 30, .55), rgba(15, 23, 30, .05) 30%, rgba(15, 23, 30, .93) 86%);
+}
+.hb-cover { overflow: auto; }
+.hb-cover .hb-arrival-photo { position: fixed; animation: hb-settle 7s ease-out both; }
+@keyframes hb-settle { from { transform: scale(1.1); } }
+.hb-cover-name { font-size: clamp(54px, 15vw, 270px); font-weight: 800; line-height: .8; letter-spacing: -.06em; color: var(--lamp); text-shadow: 0 6px 30px rgba(0, 0, 0, .45); }
+.hb-cover h2 { margin-top: auto; max-width: 19ch; font-size: clamp(36px, 6.2vw, 112px); font-weight: 800; line-height: .98; letter-spacing: -.035em; text-wrap: balance; text-shadow: 0 4px 24px rgba(0, 0, 0, .7); animation: hb-rise .8s ease-out both; }
+.hb-cover-foot { display: grid; grid-template-columns: auto 1fr auto; gap: 1vh 2.4vw; align-items: center; font-size: clamp(18px, 2vw, 32px); font-weight: 600; animation: hb-rise .8s .25s ease-out both; }
+.hb-cover-foot > span { color: var(--mist); font-size: .72em; font-weight: 400; }
+.hb-cover-card { padding: 8px 18px; border-radius: 4px; background: var(--lamp); color: var(--on-lamp); transform: rotate(-2deg); }
+@media (max-width: 760px) { .hb-cover-foot { grid-template-columns: 1fr; justify-items: start; } }
+
+/* Awards at the end of the tour */
+.hb-gala { background: rgba(14, 21, 28, .82); }
+.hb-gala-award { display: grid; justify-items: center; gap: 2.4vh; text-align: center; animation: hb-rise .8s ease-out both; }
+.hb-gala-emoji { font-size: clamp(110px, 21vw, 340px); line-height: 1; filter: drop-shadow(0 18px 24px rgba(0, 0, 0, .5)); }
+.hb-gala h2 { font-size: clamp(38px, 6.4vw, 112px); font-weight: 800; line-height: 1; letter-spacing: -.035em; text-wrap: balance; }
+.hb-gala-quote { max-width: 34ch; font-size: clamp(20px, 2.3vw, 38px); color: var(--mist); }
+.hb-final { display: grid; grid-template-columns: 1.6em 1fr auto; gap: 16px; align-items: center; font-size: 20px; }
+.hb-final-emoji { font-size: 1.5em; }
+
 /* Player's phone: one thing at a time */
 .hb-shell:has(.hb-player) > :is(.hb-header, .hb-footer) { display: none; }
 .hb-player { min-height: calc(100dvh - 84px); grid-template-rows: auto; align-content: start; gap: 20px; }
