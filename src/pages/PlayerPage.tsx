@@ -155,7 +155,7 @@ export default function PlayerPage() {
       const amount = Number(decidedBet.tokenValue);
       return message(amount ? fill(t('player.betConfirmed'), { n: amount }) : t('player.betConfirmedNo'), t('player.betWaiting'));
     }
-    if (availableTokens.length === 0) return message(t('player.betNoTokens'), t('player.betWaiting'));
+    if (availableTokens.length === 0) return message(t('player.ready'), t('player.betWaiting'));
     return (
       <section className="hb-stack hb-moment">
         <div className="hb-tight">
@@ -216,16 +216,13 @@ export default function PlayerPage() {
   // One thing at a time: what this player has to do right now, or a short message.
   let moment: ReactNode;
   if (isFinished) {
-    const champion = [...(publicState?.players || [])].sort((x, y) => y.score - x.score)[0];
-    moment = message(fill(t('display.winner'), { player: champion?.name || '' }), t('player.watchTv'));
+    // The TV hands out the awards and names the winner at the end.
+    moment = message(t('display.finished'), t('player.watchTv'));
   } else if (myBackstage) {
     moment = (
       <BackstageCard
         key={`${myBackstage.cardType}-${myBackstage.position}`}
-        cardType={myBackstage.cardType}
-        ownerId={myBackstage.playerId}
-        ownerName={me?.name || ''}
-        position={myBackstage.position}
+        card={myBackstage}
         players={publicState?.players || []}
         busy={acting}
         onContinue={(targetPlayerId) => act('gm:reaction_use', { sourcePlayerId: myBackstage.playerId, cardType: myBackstage.cardType, targetPlayerId: targetPlayerId || null })}

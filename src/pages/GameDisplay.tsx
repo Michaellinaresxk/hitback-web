@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getSocket, joinRoom } from '../services/socket';
-import BackstageCard from '../components/BackstageCard';
+import AwardsGala from '../components/AwardsGala';
 import CityArrival from '../components/CityArrival';
 import ErrorNote from '../components/ErrorNote';
+import ReactionCover from '../components/ReactionCover';
 import ReactionResult from '../components/ReactionResult';
 import Stage, { Equalizer } from '../components/Stage';
 import Vinyl from '../components/Vinyl';
 import { useI18n } from '../i18n/useI18n';
-import { effectBadges, fill, isNextStopBackstage } from '../utils/reactionEffects';
+import { effectBadges, fill, isNextStopBackstage, upcomingReaction } from '../utils/reactionEffects';
 import { tileAt } from '../utils/tourCity';
 import { useRoomStore } from '../store/roomStore';
 import tourUiEs from '../data/tour-ui.es.json';
@@ -185,6 +186,10 @@ export default function GameDisplay() {
   const decisionPlayer = pendingCityDecision ? players.find((p:any)=>p.id===pendingCityDecision.playerId) : null;
   const backstageCard = publicState?.backstageCard || null;
   const isFinished = publicState?.status === 'finished' || !!lastAnswer?.gameOver;
+  const nameOf = (id: string) => players.find((p: any) => p.id === id)?.name || '';
+  // The cover stays up after the player continues, now with the result, until the next round starts.
+  const settledCard = !round && !publicState?.lastReaction?.automatic ? publicState?.lastReaction : null;
+  const cover = isFinished ? null : backstageCard ? upcomingReaction(backstageCard) : settledCard;
   // The answer only reaches the TV when it came from a phone; the decision and the card always do.
   const landing = pendingCityDecision || backstageCard
     || (winnerPlayer ? { playerId: winnerPlayer.id, position: winnerPlayer.boardPosition ?? 0 } : null);
@@ -198,9 +203,10 @@ export default function GameDisplay() {
   const showArrival = !!arrival && arrival.round === (publicState?.round ?? 0) && !isFinished;
   const isBetting = (round as any)?.status === 'betting';
   const bets = ((round as any)?.bets || {}) as Record<string, { tokenValue: number }>;
-  const betDecisions = players.filter((p:any) => bets[p.id] !== undefined).length;
+  // Without tokens, or blocked by a card, there is no bet to wait for.
+  const bettors = players.filter((p:any) => bets[p.id] !== undefined || (p.availableTokens?.length > 0 && !p.isFrozen));
+  const betDecisions = bettors.filter((p:any) => bets[p.id] !== undefined).length;
   const rankedPlayers = [...players].sort((a:any,b:any)=>(b.score ?? 0) - (a.score ?? 0));
-  const gameWinner = rankedPlayers[0] || null;
 
   const joinUrl = `${window.location.origin}/join?code=${encodeURIComponent(roomCode || '')}`;
   const inRoom = players.filter((p: any) => p.connected).length;
@@ -244,7 +250,7 @@ export default function GameDisplay() {
         </div>
       )}
 
-      {publicState?.lastReaction && <ReactionResult event={publicState.lastReaction} players={publicState.players} />}
+      {publicState?.lastReaction && !cover && !isFinished && <ReactionResult event={publicState.lastReaction} players={publicState.players} />}
 
       {roomCode && publicState?.sessionId && (
         <div className="hb-board">
@@ -274,10 +280,10 @@ export default function GameDisplay() {
               <>
                 <div className="hb-between">
                   <div><h2 className="hb-h2">{t('display.bettingTitle')}</h2><p className="hb-muted">{t('display.bettingDesc')}</p></div>
-                  <span className="hb-chip">{fill(t('display.bettingReady'), { n: betDecisions, total: players.length })}</span>
+                  <span className="hb-chip">{fill(t('display.bettingReady'), { n: betDecisions, total: bettors.length })}</span>
                 </div>
                 <div className="hb-tight">
-                  {players.map((p: any) => {
+                  {bettors.map((p: any) => {
                     const bet = bets[p.id];
                     const text = bet === undefined ? t('display.bettingThinking')
                       : Number(bet.tokenValue) === 0 ? t('display.betNo') : fill(t('display.betToken'), { n: bet.tokenValue });
@@ -341,45 +347,24 @@ export default function GameDisplay() {
           fromCityId={tileAt(publicState, arrival.playerId, arrival.position - 1)?.cityId}
           position={arrival.position}
           actName={arrivalTile?.act ? (tourUiEs as any).tour.acts[arrivalTile.act]?.name : null}
-          playerName={players.find((p: any) => p.id === arrival.playerId)?.name || ''}
+          playerName={nameOf(arrival.playerId)}
           deciding={!!decisionPlayer}
+          toBackstage={!!cover}
           canPlaySound={() => audioUnlocked && !!audioRef.current?.paused}
           onDone={() => setArrival(null)}
         />
       )}
 
-      {backstageCard && !showArrival && !isFinished && (
-        <div className="hb-overlay">
-          <div className="hb-dialog wide" style={{ overflow: 'visible' }}>
-            <BackstageCard
-              cardType={backstageCard.cardType}
-              ownerId={backstageCard.playerId}
-              ownerName={players.find((p: any) => p.id === backstageCard.playerId)?.name || ''}
-              position={backstageCard.position}
-              players={players}
-            />
-          </div>
-        </div>
+      {cover && !showArrival && (
+        <ReactionCover
+          event={cover}
+          players={players}
+          status={backstageCard ? fill(t('cards.waiting'), { player: nameOf(backstageCard.playerId) })
+            : decisionPlayer ? fill(t('display.cityWho'), { player: decisionPlayer.name }) : t('display.nextTrackDesc')}
+        />
       )}
 
-      {isFinished && (
-        <div className="hb-overlay">
-          <div role="dialog" aria-modal="true" aria-labelledby="final-title" className="hb-glass hb-panel hb-dialog wide hb-stack">
-            <div className="hb-tight hb-center">
-              <p className="hb-lead">{t('display.finished')}</p>
-              <h2 id="final-title" className="hb-h1">{fill(t('display.winner'), { player: gameWinner?.name || '' })}</h2>
-            </div>
-            <ol className="hb-tight" style={{ listStyle: 'none', padding: 0 }}>
-              {rankedPlayers.map((p: any, i: number) => (
-                <li key={p.id} className="hb-well hb-between" style={{ fontSize: 20 }}>
-                  <b>{i + 1}. {p.name}</b>
-                  <span style={{ color: i === 0 ? 'var(--lamp)' : 'var(--mist)' }}>{fill(t('display.winnerPoints'), { n: p.score ?? 0 })}, {fill(t('display.finalStop'), { n: p.boardPosition ?? 0 }).toLowerCase()}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </div>
-      )}
+      {isFinished && <AwardsGala ranking={rankedPlayers} awards={publicState?.awards || []} />}
 
       {roomCode && !audioUnlocked && <button className="hb-btn primary hb-sound" onClick={() => { void unlockAudio(); }}>{t('display.sound')}</button>}
       <ErrorNote error={lastError} />
