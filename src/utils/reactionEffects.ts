@@ -70,3 +70,8 @@ export function isNextStopBackstage(position = 0, interval = 0) {
   const next = position + 1;
   return interval > 0 && next <= BACKSTAGE_LAST_POSITION && next % interval === 0;
 }
+
+/** Whether the card changed something for this player. */
+export function reactionInvolves(event: ReactionEvent, playerId: string) {
+  return [event.sourcePlayerId, event.targetPlayerId, event.leaderId, event.recipientId, ...(event.targetPlayerIds || [])].includes(playerId);
+}

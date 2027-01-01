@@ -4,6 +4,7 @@ import GameDisplay from './pages/GameDisplay';
 import RulesPage from './pages/RulesPage';
 import JoinPage from './pages/JoinPage';
 import PlayerPage from './pages/PlayerPage';
+import Stage from './components/Stage';
 import Vinyl from './components/Vinyl';
 import { useI18n } from './i18n/useI18n';
 import { LANGS } from './i18n';
@@ -52,6 +53,7 @@ function HomePage() {
   const { t } = useI18n();
   return (
     <div className="hb-sections">
+      <Stage />
       <section className="hb-hero">
         <div className="hb-stack">
           <h1 className="hb-h1">{t('home.title')}</h1>

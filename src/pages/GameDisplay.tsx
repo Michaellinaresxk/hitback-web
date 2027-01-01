@@ -1,69 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getSocket, joinRoom } from '../services/socket';
 import BackstageCard from '../components/BackstageCard';
+import CityArrival from '../components/CityArrival';
 import ErrorNote from '../components/ErrorNote';
 import ReactionResult from '../components/ReactionResult';
+import Stage, { Equalizer } from '../components/Stage';
 import Vinyl from '../components/Vinyl';
 import { useI18n } from '../i18n/useI18n';
 import { effectBadges, fill, isNextStopBackstage } from '../utils/reactionEffects';
+import { tileAt } from '../utils/tourCity';
 import { useRoomStore } from '../store/roomStore';
-import tourCitiesEn from '../data/tour-cities.en.json';
-import tourCitiesEs from '../data/tour-cities.es.json';
-import tourCitiesPl from '../data/tour-cities.pl.json';
 import tourUiEs from '../data/tour-ui.es.json';
 
-const TOUR_CITIES: Record<string, Record<string, object>> = { es: tourCitiesEs, en: tourCitiesEn, pl: tourCitiesPl };
-const CITY_BEFORE_CARD_MS = 6000;
-const TRAVEL_MS = 2600;
 const TOUR_STOPS = 21;
 const API = import.meta.env.VITE_API_URL || 'http://localhost:3000';
-
-function TourModal({ landingTile, landingCity, actName, winnerName, decisionPlayer, hypeMax, onClose }: any) {
-  const { t } = useI18n();
-  const [step, setStep] = useState<'travel' | 'venue'>('travel');
-  useEffect(() => {
-    const timer = window.setTimeout(() => setStep('venue'), TRAVEL_MS);
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  const city = landingCity?.city || fill(t('cards.stop'), { n: landingTile.position });
-  const venue = landingCity?.venue || city;
-  const place = [landingCity?.city && venue !== city ? city : null, landingCity?.country].filter(Boolean).join(', ');
-
-  return (
-    <div className="hb-overlay">
-      <div role="dialog" aria-modal="true" aria-label={city} className="hb-glass hb-panel hb-dialog wide hb-stack">
-        {step === 'travel' ? (
-          <div className="hb-stack hb-center hb-waiting">
-            <Vinyl playing />
-            <p className="hb-lead">{fill(t('display.travel'), { player: winnerName })}</p>
-            <h2 className="hb-h1">{city}</h2>
-            <button className="hb-btn" onClick={() => setStep('venue')}>{t('display.land')}</button>
-          </div>
-        ) : (
-          <>
-            <div className="hb-tight">
-              <p className="hb-muted">{fill(t('display.stop'), { n: landingTile.position })}{actName ? `, ${actName}` : ''}</p>
-              <h2 className="hb-h1">{venue}</h2>
-              <p className="hb-lead">{place}</p>
-            </div>
-            <div className="hb-well">
-              <h3 className="hb-h3">{t('display.fact')}</h3>
-              <p style={{ marginTop: 6, fontSize: 20 }}>{landingCity?.realFact || landingCity?.story || t('display.factFallback')}</p>
-            </div>
-            {decisionPlayer && (
-              <div>
-                <h3 className="hb-h3">{fill(t('display.cityWho'), { player: decisionPlayer.name })}</h3>
-                <p className="hb-muted">{t('display.cityOptional')} {fill(t('display.hype'), { n: `${decisionPlayer.hype ?? 0}/${hypeMax}` })}.</p>
-              </div>
-            )}
-            <div><button className="hb-btn" onClick={onClose}>{t('display.close')}</button></div>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
 
 function AnswerLog({ lastAnswer, players, resolved, winnerName, answererName }: any) {
   const { t } = useI18n();
@@ -90,12 +40,12 @@ function AnswerLog({ lastAnswer, players, resolved, winnerName, answererName }: 
 }
 
 export default function GameDisplay() {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const { connected, roomCode, publicState, lastError, lastAnswer } = useRoomStore();
   const [creating, setCreating] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [audioUnlocked, setAudioUnlocked] = useState(false);
-  const [dismissedTourKey, setDismissedTourKey] = useState<string | null>(null);
+  const [arrival, setArrival] = useState<{ key: string; playerId: string; position: number; round: number } | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioTimerRef = useRef<number | null>(null);
   const AUDIO_LIMIT_MS = 8000;
@@ -235,29 +185,17 @@ export default function GameDisplay() {
   const decisionPlayer = pendingCityDecision ? players.find((p:any)=>p.id===pendingCityDecision.playerId) : null;
   const backstageCard = publicState?.backstageCard || null;
   const isFinished = publicState?.status === 'finished' || !!lastAnswer?.gameOver;
-  // pendingCityDecision also covers a TV that reloads and has no lastAnswer.
-  const landedPlayer = decisionPlayer || winnerPlayer;
-  const landedPos = Number(pendingCityDecision?.position ?? landedPlayer?.boardPosition ?? 0);
-  const landedRoute: any[] = (landedPlayer && (publicState as any)?.worldTourRoutes?.[landedPlayer.id]) || [];
-  const modalTile = landedPlayer && landedPos > 0
-    ? (landedRoute.find((tile:any) => tile.position === landedPos) || { position: landedPos, cityId: `stop_${landedPos}`, emoji: '🎵', act: 'tour' })
-    : null;
-  const tourKey = modalTile ? `${landedPlayer.id}-${landedPos}-${publicState?.round ?? 0}` : null;
-  const showTourModal = !!modalTile && dismissedTourKey !== tourKey && !isFinished;
-  const waitingBackstage = !!backstageCard && showTourModal;
-
-  // Nobody has to touch the TV: the city gives way to the backstage card by itself.
-  useEffect(() => {
-    if (!waitingBackstage) return;
-    const timer = window.setTimeout(() => setDismissedTourKey(tourKey), CITY_BEFORE_CARD_MS);
-    return () => window.clearTimeout(timer);
-  }, [waitingBackstage, tourKey]);
-
-  const getCity = (cityId?: string) => {
-    if (!cityId) return null;
-    const c = TOUR_CITIES[lang][cityId] || {};
-    return { id: cityId, ...c };
-  };
+  // The answer only reaches the TV when it came from a phone; the decision and the card always do.
+  const landing = pendingCityDecision || backstageCard
+    || (winnerPlayer ? { playerId: winnerPlayer.id, position: winnerPlayer.boardPosition ?? 0 } : null);
+  // One flight per round, even if a card moves the player afterwards.
+  const tourKey = landing && landing.position > 0 ? `${landing.playerId}-${publicState?.round ?? 0}` : null;
+  // Kept apart from the live state: a quick decision must not cut the flight short.
+  useLayoutEffect(() => {
+    if (tourKey && landing) setArrival({ key: tourKey, playerId: landing.playerId, position: landing.position, round: publicState?.round ?? 0 });
+  }, [tourKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const arrivalTile = tileAt(publicState, arrival?.playerId, arrival?.position);
+  const showArrival = !!arrival && arrival.round === (publicState?.round ?? 0) && !isFinished;
   const isBetting = (round as any)?.status === 'betting';
   const bets = ((round as any)?.bets || {}) as Record<string, { tokenValue: number }>;
   const betDecisions = players.filter((p:any) => bets[p.id] !== undefined).length;
@@ -273,6 +211,7 @@ export default function GameDisplay() {
 
   return (
     <div className="hb-stack">
+      <Stage hot={(isRoundResolved && !!winnerPlayer) || isFinished} />
       <audio ref={audioRef} preload="auto" playsInline />
 
       {!roomCode ? (
@@ -329,6 +268,7 @@ export default function GameDisplay() {
                   </div>
                 ) : <p className="hb-well">{t('display.openQuestion')}</p>}
                 {answerLog}
+                <Equalizer playing={isPlaying} />
               </>
             ) : isBetting ? (
               <>
@@ -341,7 +281,12 @@ export default function GameDisplay() {
                     const bet = bets[p.id];
                     const text = bet === undefined ? t('display.bettingThinking')
                       : Number(bet.tokenValue) === 0 ? t('display.betNo') : fill(t('display.betToken'), { n: bet.tokenValue });
-                    return <div key={p.id} className="hb-well hb-between" style={{ fontSize: 19 }}><b>{p.name}</b><span className={bet === undefined ? 'hb-muted' : ''}>{text}</span></div>;
+                    return (
+                      <div key={p.id} className={`hb-ticket small${Number(bet?.tokenValue) > 0 ? '' : ' plain'}`}>
+                        <div><b>{p.name}</b><span>{text}</span></div>
+                        <div className="stub"><b>{Number(bet?.tokenValue) > 0 ? `+${bet.tokenValue}` : bet === undefined ? '…' : '0'}</b></div>
+                      </div>
+                    );
                   })}
                 </div>
               </>
@@ -351,7 +296,7 @@ export default function GameDisplay() {
                 <div className="hb-stack hb-center hb-waiting">
                   {!answerLog && <Vinyl />}
                   <h2 className="hb-h2">{started ? t('display.nextTrack') : t('display.waitingShow')}</h2>
-                  <p className="hb-muted">{started ? t('display.nextTrackDesc') : t('display.waitingShowDesc')}</p>
+                  <p className="hb-muted">{decisionPlayer ? fill(t('display.cityWho'), { player: decisionPlayer.name }) : started ? t('display.nextTrackDesc') : t('display.waitingShowDesc')}</p>
                 </div>
               </>
             )}
@@ -389,20 +334,21 @@ export default function GameDisplay() {
         </div>
       )}
 
-      {showTourModal && modalTile && (
-        <TourModal
-          key={tourKey}
-          landingTile={modalTile}
-          landingCity={getCity(modalTile.cityId)}
-          actName={modalTile.act ? ((tourUiEs as any)?.tour?.acts?.[modalTile.act]?.name || null) : null}
-          winnerName={landedPlayer?.name}
-          decisionPlayer={decisionPlayer}
-          hypeMax={publicState?.hype?.max ?? 0}
-          onClose={() => setDismissedTourKey(tourKey)}
+      {showArrival && (
+        <CityArrival
+          key={arrival.key}
+          cityId={arrivalTile?.cityId || ''}
+          fromCityId={tileAt(publicState, arrival.playerId, arrival.position - 1)?.cityId}
+          position={arrival.position}
+          actName={arrivalTile?.act ? (tourUiEs as any).tour.acts[arrivalTile.act]?.name : null}
+          playerName={players.find((p: any) => p.id === arrival.playerId)?.name || ''}
+          deciding={!!decisionPlayer}
+          canPlaySound={() => audioUnlocked && !!audioRef.current?.paused}
+          onDone={() => setArrival(null)}
         />
       )}
 
-      {backstageCard && !showTourModal && !isFinished && (
+      {backstageCard && !showArrival && !isFinished && (
         <div className="hb-overlay">
           <div className="hb-dialog wide" style={{ overflow: 'visible' }}>
             <BackstageCard
