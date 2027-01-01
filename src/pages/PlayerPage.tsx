@@ -55,7 +55,7 @@ export default function PlayerPage() {
 
   useEffect(() => { setPicked(null); setSending(false); setBetPicked(null); setBetSending(false); setShowBetModal(false); }, [roundKey]);
 
-  const alreadyAnswered = Boolean(picked) || (Array.isArray((round as any)?.answers) && (round as any).answers.some((a:any)=>a.playerId===playerId));
+  const alreadyAnswered = Boolean(picked) || Boolean((round as any)?.answers?.[playerId || '']);
   const canAnswer = Boolean(round && round.status === 'playing' && !roundResolved && options.length > 0 && !alreadyAnswered && !sending && playerId);
   const canBet = Boolean(isBetting && playerId && !myBet && !betSending && betPicked === null);
 

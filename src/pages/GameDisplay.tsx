@@ -264,19 +264,21 @@ export default function GameDisplay() {
     } finally { setCreating(false); }
   };
 
-  const isCorrectAnswer = !!(lastAnswer?.correct ?? lastAnswer?.isCorrect);
-  const isRoundResolved = !!(lastAnswer?.roundResolved ?? lastAnswer?.resolved ?? isCorrectAnswer);
-  const winnerName = lastAnswer?.playerId ? (players.find((p:any) => p.id === lastAnswer.playerId)?.name || lastAnswer?.playerName || 'Jugador') : null;
-  const winnerPlayer = (isCorrectAnswer && lastAnswer?.playerId)
-    ? (players.find((p:any) => p.id === lastAnswer.playerId) || { id: lastAnswer.playerId, name: lastAnswer.playerName || 'Jugador', boardPosition: 0, score: 0 })
+  const isRoundResolved = !!lastAnswer?.roundResolved;
+  const answererName = players.find((p:any) => p.id === lastAnswer?.playerId)?.name || lastAnswer?.playerName || 'Jugador';
+  // The winner is the first correct answer, not whoever answered last.
+  const winnerPlayer = (isRoundResolved && lastAnswer?.winnerId)
+    ? (players.find((p:any) => p.id === lastAnswer.winnerId) || null)
     : null;
+  const isCorrectAnswer = !!winnerPlayer;
+  const winnerName = winnerPlayer?.name || null;
   const winnerRoute: any[] = (winnerPlayer && ((publicState as any)?.worldTourRoutes?.[winnerPlayer.id] || [])) || [];
   const winnerPos = Number((winnerPlayer as any)?.boardPosition ?? 0);
   const effectivePos = winnerPos > 0 ? winnerPos : (isCorrectAnswer && isRoundResolved ? 1 : 0);
   const landingTile = winnerPlayer && effectivePos > 0
     ? (winnerRoute.find((t:any) => t.position === effectivePos) || { position: effectivePos, cityId: `stop_${effectivePos}`, emoji: '🎵', act: 'tour' })
     : null;
-  const tourKey = (isCorrectAnswer && isRoundResolved && winnerPlayer && effectivePos > 0) ? `${lastAnswer?.playerId}-${effectivePos}-${publicState?.round ?? 0}` : null;
+  const tourKey = (isCorrectAnswer && isRoundResolved && winnerPlayer && effectivePos > 0) ? `${winnerPlayer.id}-${effectivePos}-${publicState?.round ?? 0}` : null;
   const pendingCityDecision = (publicState as any)?.pendingCityDecision || null;
   const decisionPlayer = pendingCityDecision ? players.find((p:any)=>p.id===pendingCityDecision.playerId) : null;
   const hypeRewards: number[] = ((publicState as any)?.hype?.rewards || []) as number[];
@@ -431,7 +433,7 @@ export default function GameDisplay() {
                     <div style={{display:'grid', gap:14}}>
                       {options.map((opt:any) => {
                         const isWinner = !!lastAnswer?.roundResolved && !!lastAnswer?.correct && lastAnswer?.optionId === opt.id;
-                        const isWrongPick = !!lastAnswer && !lastAnswer.correct && lastAnswer?.optionId === opt.id;
+                        const isWrongPick = isRoundResolved && lastAnswer?.correct === false && lastAnswer?.optionId === opt.id;
                         return (
                           <div key={opt.id} style={optionCard(isWinner, isWrongPick)}>
                             <span style={optionLetter(isWinner, isWrongPick)}>{opt.id}</span>
@@ -446,10 +448,12 @@ export default function GameDisplay() {
 
                   {lastAnswer && (
                     <div style={{marginTop:18, display:'grid', gap:10}}>
-                      <div style={resultBanner(!!lastAnswer.correct)}>
-                        {lastAnswer.correct
-                          ? <>✅ <b>{lastAnswer.playerName || winnerName}</b> {t('display.correct')} +{lastAnswer.pointsAwarded || 0} punto.</>
-                          : <>❌ <b>{lastAnswer.playerName || winnerName}</b> {t('display.wrong')} Los demás pueden intentar.</>}
+                      <div style={resultBanner(!isRoundResolved || isCorrectAnswer)}>
+                        {!isRoundResolved
+                          ? <>📨 <b>{answererName}</b> {t('display.answered')}</>
+                          : winnerPlayer
+                            ? <>✅ <b>{winnerName}</b> {t('display.correct')} +{lastAnswer.pointsAwarded || 0}</>
+                            : <>❌ {t('player.noWinner')}</>}
                       </div>
                       {(lastAnswer.answers || []).length > 0 && (
                         <div style={{background:'#0F1530', border:'1px solid #2A335A', borderRadius:14, padding:14}}>
@@ -493,10 +497,12 @@ export default function GameDisplay() {
                 <div style={{padding:'30px 10px'}}>
                   {lastAnswer ? (
                     <div style={{marginBottom:20}}>
-                      <div style={resultBanner(!!lastAnswer.correct)}>
-                        {lastAnswer.correct
-                          ? <>✅ <b>{lastAnswer.playerName || winnerName}</b> {t('display.correct')} +{lastAnswer.pointsAwarded || 0} punto.</>
-                          : <>❌ <b>{lastAnswer.playerName || winnerName}</b> {t('display.wrong')}</>}
+                      <div style={resultBanner(!isRoundResolved || isCorrectAnswer)}>
+                        {!isRoundResolved
+                          ? <>📨 <b>{answererName}</b> {t('display.answered')}</>
+                          : winnerPlayer
+                            ? <>✅ <b>{winnerName}</b> {t('display.correct')} +{lastAnswer.pointsAwarded || 0}</>
+                            : <>❌ {t('player.noWinner')}</>}
                       </div>
                       {(lastAnswer.answers || []).length > 0 && (
                         <div style={{background:'#0F1530', border:'1px solid #2A335A', borderRadius:14, padding:14, marginTop:10}}>
