@@ -22,11 +22,11 @@ export default function ReactionCover({ event, players, status }: Props) {
       <div className="hb-cover-page">
         <p className="hb-cover-name">{t('cards.title')}</p>
         <h2>{headline}</h2>
-        <div className="hb-cover-foot" role="status">
+        <div className="hb-cover-effect" role="status">
           <b className="hb-cover-card"><span aria-hidden="true">{card?.emoji}</span> {card?.label || event.cardType}</b>
           <p>{describeReaction(t, event, players)}</p>
-          <span>{status}</span>
         </div>
+        <p className="hb-cover-status">{status}</p>
       </div>
     </div>
   );

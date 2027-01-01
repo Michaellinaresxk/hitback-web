@@ -11,13 +11,15 @@ type Props = {
   players: EffectPlayer[];
   onContinue: (targetPlayerId?: string) => void;
   busy?: boolean;
+  /** What the TV shows before the flight. */
+  extraWaitMs?: number;
 };
 
 // These cards involve somebody else. The rest know by themselves who they affect.
 const NEEDS_TARGET = new Set(['DUEL', 'FEATURING', 'ALLIANCE', 'RECORD_DEAL']);
 
 /** The player's phone: the effect and the way on. The story is on the TV. */
-export default function BackstageCard({ card, players, onContinue, busy }: Props) {
+export default function BackstageCard({ card, players, onContinue, busy, extraWaitMs = 0 }: Props) {
   const { t } = useI18n();
   const [targetId, setTargetId] = useState<string>();
   const [revealed, setRevealed] = useState(false);
@@ -26,9 +28,9 @@ export default function BackstageCard({ card, players, onContinue, busy }: Props
 
   // The TV shows the flight first: the phone must not give the card away.
   useEffect(() => {
-    const timer = window.setTimeout(() => setRevealed(true), FLIGHT_MS);
+    const timer = window.setTimeout(() => setRevealed(true), extraWaitMs + FLIGHT_MS);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!revealed) {
     return (
