@@ -1,18 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { getSocket, joinRoom } from '../services/socket';
 import BackstageCard from '../components/BackstageCard';
+import ReactionResult from '../components/ReactionResult';
 import { useI18n } from '../i18n/useI18n';
+import { effectBadges, fill, isNextStopBackstage } from '../utils/reactionEffects';
 import { useRoomStore } from '../store/roomStore';
 import tourCitiesEs from '../data/tour-cities.es.json';
 import tourUiEs from '../data/tour-ui.es.json';
 
+const CITY_BEFORE_CARD_MS = 6000;
 const API = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
-function TourModal({ landingTile, landingCity, actName, winnerName, pendingCityDecision, decisionPlayer, hypeLevel, winnerPlayer, onClose, onCityDecision }: any) {
+function TourModal({ landingTile, landingCity, actName, winnerName, decisionPlayer, hypeMax, onClose }: any) {
+  const { t } = useI18n();
   const [step, setStep] = useState<'travel'|'venue'>('travel');
   useEffect(() => {
-    const t = window.setTimeout(() => setStep('venue'), 2600);
-    return () => { window.clearTimeout(t); };
+    const timer = window.setTimeout(() => setStep('venue'), 2600);
+    return () => { window.clearTimeout(timer); };
   }, []);
 
   const city = landingCity?.city || landingTile.cityId;
@@ -60,7 +64,7 @@ function TourModal({ landingTile, landingCity, actName, winnerName, pendingCityD
                 <span style={pill('#312E81')}>🌍 World Tour</span>
                 {actName && <span style={pill('#4C1D95')}>🎸 {actName}</span>}
               </div>
-              {!(pendingCityDecision && pendingCityDecision.playerId === winnerPlayer?.id) && <button onClick={onClose} style={{padding:'9px 14px', borderRadius:10, border:'1px solid rgba(255,255,255,.12)', background:'rgba(255,255,255,.06)', color:'#fff', cursor:'pointer'}}>Cerrar</button>}
+              <button onClick={onClose} style={{padding:'9px 14px', borderRadius:10, border:'1px solid rgba(255,255,255,.12)', background:'rgba(255,255,255,.06)', color:'#fff', cursor:'pointer'}}>{t('display.close')}</button>
             </div>
 
             <div style={{padding:24, display:'grid', gridTemplateColumns:'minmax(0,1.4fr) minmax(260px,1fr)', gap:18}} className="hb-grid">
@@ -76,23 +80,11 @@ function TourModal({ landingTile, landingCity, actName, winnerName, pendingCityD
                   <div style={{fontSize:20, lineHeight:1.6}}>{fact}</div>
                 </div>
 
-                {pendingCityDecision && pendingCityDecision.playerId === winnerPlayer?.id && (
+                {decisionPlayer && (
                   <div style={{marginTop:18, padding:18, borderRadius:20, background:'linear-gradient(135deg,rgba(236,72,153,.12),rgba(15,21,48,.95))', border:'1px solid rgba(244,114,182,.28)'}}>
-                    <div style={{fontSize:12, letterSpacing:1.5, color:'#F9A8D4', fontWeight:800}}>💿 DECISIÓN DE HYPE</div>
-                    <div style={{fontSize:24, fontWeight:900, marginTop:8}}>¿Qué hace {decisionPlayer?.name || 'el jugador'}?</div>
-                    <div style={{opacity:.8, marginTop:6}}>Hype actual: <b style={{color:'#FDE68A'}}>{hypeLevel}/5</b> · elige desde Expo</div>
-                    <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginTop:14}} className="hb-two-col">
-                      <button onClick={() => onCityDecision?.('teaser')} style={{background:'rgba(15,21,48,.95)', border:'1px solid rgba(96,165,250,.45)', borderRadius:16, padding:16, color:'#fff', textAlign:'left', cursor:'pointer'}}>
-                        <div style={{fontSize:24, marginBottom:6}}>📣</div>
-                        <div style={{fontSize:20, fontWeight:900}}>Teaser</div>
-                        <div style={{opacity:.75, marginTop:6}}>Calienta al público y sube el hype.</div>
-                      </button>
-                      <button onClick={() => onCityDecision?.('release')} style={{background:'rgba(15,21,48,.95)', border:'1px solid rgba(245,158,11,.45)', borderRadius:16, padding:16, color:'#fff', textAlign:'left', cursor:'pointer'}}>
-                        <div style={{fontSize:24, marginBottom:6}}>💿</div>
-                        <div style={{fontSize:20, fontWeight:900}}>Lanzar disco</div>
-                        <div style={{opacity:.75, marginTop:6}}>Convierte hype en fans ahora.</div>
-                      </button>
-                    </div>
+                    <div style={{fontSize:24, fontWeight:900}}>💿 {fill(t('display.cityWho'), { player: decisionPlayer.name })}</div>
+                    <div style={{opacity:.8, marginTop:6}}>Hype: <b style={{color:'#FDE68A'}}>{decisionPlayer.hype ?? 0}/{hypeMax}</b></div>
+                    <div style={{marginTop:8, fontSize:17, lineHeight:1.5}}>{t('display.cityOptional')}</div>
                   </div>
                 )}
               </div>
@@ -112,14 +104,12 @@ function TourModal({ landingTile, landingCity, actName, winnerName, pendingCityD
                     <span style={pill('#3B1D5C')}>Pop</span>
                     <span style={pill('#3F1A2F')}>World Tour</span>
                   </div>
-                  <div style={{marginTop:14, fontSize:14, opacity:.75, lineHeight:1.6}}>La TV muestra el viaje. El GM decide en Expo. Los jugadores responden desde su celular.</div>
+                  <div style={{marginTop:14, fontSize:14, opacity:.75, lineHeight:1.6}}>La TV muestra el viaje. Cada jugador decide desde su pantalla.</div>
                 </div>
 
-                {!(pendingCityDecision && pendingCityDecision.playerId === winnerPlayer?.id) ? (
                 <button onClick={onClose} style={{padding:'14px 16px', borderRadius:14, border:'1px solid #A855F7', background:'linear-gradient(135deg,#7C3AED,#6366F1)', color:'#fff', fontWeight:900, cursor:'pointer', fontSize:15}}>
-                  Cerrar (seguir en Expo)
+                  {t('display.close')}
                 </button>
-                ) : <div style={{fontSize:13, opacity:.75}}>Elige Teaser o Lanzar disco para continuar.</div>}
               </div>
             </div>
           </div>
@@ -272,44 +262,38 @@ export default function GameDisplay() {
     : null;
   const isCorrectAnswer = !!winnerPlayer;
   const winnerName = winnerPlayer?.name || null;
-  const winnerRoute: any[] = (winnerPlayer && ((publicState as any)?.worldTourRoutes?.[winnerPlayer.id] || [])) || [];
-  const winnerPos = Number((winnerPlayer as any)?.boardPosition ?? 0);
-  const effectivePos = winnerPos > 0 ? winnerPos : (isCorrectAnswer && isRoundResolved ? 1 : 0);
-  const landingTile = winnerPlayer && effectivePos > 0
-    ? (winnerRoute.find((t:any) => t.position === effectivePos) || { position: effectivePos, cityId: `stop_${effectivePos}`, emoji: '🎵', act: 'tour' })
-    : null;
-  const tourKey = (isCorrectAnswer && isRoundResolved && winnerPlayer && effectivePos > 0) ? `${winnerPlayer.id}-${effectivePos}-${publicState?.round ?? 0}` : null;
-  const pendingCityDecision = (publicState as any)?.pendingCityDecision || null;
+  const pendingCityDecision = publicState?.pendingCityDecision || null;
   const decisionPlayer = pendingCityDecision ? players.find((p:any)=>p.id===pendingCityDecision.playerId) : null;
-  const hypeRewards: number[] = ((publicState as any)?.hype?.rewards || []) as number[];
-  const hypeLevel = decisionPlayer?.hype ?? 0;
-  const pendingForWinner = !!(pendingCityDecision && winnerPlayer && pendingCityDecision.playerId === winnerPlayer.id);
-  const showTourModal = !!(isCorrectAnswer && isRoundResolved && winnerPlayer && effectivePos > 0 && tourKey && (dismissedTourKey !== tourKey || pendingForWinner));
-  if (lastAnswer) console.log('[web] render state', { correct: lastAnswer?.correct, roundResolved: lastAnswer?.roundResolved, playerId: lastAnswer?.playerId, playersCount: players.length, playerIds: players.map((p:any)=>p.id), winnerPlayer, boardPosition: winnerPlayer?.boardPosition, effectivePos, hasRoute: winnerRoute.length, landingTile, showTourModal, tourKey, dismissedTourKey });
+  const backstageCard = publicState?.backstageCard || null;
+  const isFinished = publicState?.status === 'finished' || !!lastAnswer?.gameOver;
+  // pendingCityDecision also covers a TV that reloads and has no lastAnswer.
+  const landedPlayer = decisionPlayer || winnerPlayer;
+  const landedPos = Number(pendingCityDecision?.position ?? landedPlayer?.boardPosition ?? 0);
+  const landedRoute: any[] = (landedPlayer && (publicState as any)?.worldTourRoutes?.[landedPlayer.id]) || [];
+  const modalTile = landedPlayer && landedPos > 0
+    ? (landedRoute.find((tile:any) => tile.position === landedPos) || { position: landedPos, cityId: `stop_${landedPos}`, emoji: '🎵', act: 'tour' })
+    : null;
+  const tourKey = modalTile ? `${landedPlayer.id}-${landedPos}-${publicState?.round ?? 0}` : null;
+  const showTourModal = !!modalTile && dismissedTourKey !== tourKey && !isFinished;
+  const waitingBackstage = !!backstageCard && showTourModal;
+
+  // Nobody has to touch the TV: the city gives way to the backstage card by itself.
+  useEffect(() => {
+    if (!waitingBackstage) return;
+    const timer = window.setTimeout(() => setDismissedTourKey(tourKey), CITY_BEFORE_CARD_MS);
+    return () => window.clearTimeout(timer);
+  }, [waitingBackstage, tourKey]);
 
   const getCity = (cityId?: string) => {
     if (!cityId) return null;
     const c = (tourCitiesEs as any)[cityId] || {};
     return { id: cityId, ...c };
   };
-  const landingCity = getCity(landingTile?.cityId);
-  const actName = landingTile?.act ? ((tourUiEs as any)?.tour?.acts?.[landingTile.act]?.name || landingTile.act) : null;
-  const isFinished = publicState?.status === 'finished' || !!lastAnswer?.gameOver;
   const isBetting = (round as any)?.status === 'betting';
   const bets = ((round as any)?.bets || {}) as Record<string, { tokenValue: number }>;
   const betDecisions = players.filter((p:any) => bets[p.id] !== undefined).length;
   const rankedPlayers = [...players].sort((a:any,b:any)=>(b.score ?? 0) - (a.score ?? 0));
   const gameWinner = rankedPlayers[0] || null;
-
-  // Fallback: show city/hype modal from server pendingCityDecision (more reliable than lastAnswer)
-  const pendingRoute: any[] = (decisionPlayer && ((publicState as any)?.worldTourRoutes?.[decisionPlayer.id] || [])) || [];
-  const pendingPos = Number(pendingCityDecision?.position ?? 0);
-  const pendingLandingTile = (pendingCityDecision && pendingPos > 0)
-    ? (pendingRoute.find((t:any)=>t.position===pendingPos) || { position: pendingPos, cityId: `stop_${pendingPos}`, emoji:'🎵', act:'tour' })
-    : null;
-  const pendingLandingCity = getCity(pendingLandingTile?.cityId);
-  const pendingActName = pendingLandingTile?.act ? ((tourUiEs as any)?.tour?.acts?.[pendingLandingTile.act]?.name || pendingLandingTile.act) : null;
-  const showPendingCityModal = !!(pendingCityDecision && pendingLandingTile && !isFinished);
 
   return (
     <div style={page} className="hb-page">
@@ -339,31 +323,8 @@ export default function GameDisplay() {
         </div>
       )}
 
-      {(publicState as any)?.backstageCard && (
-        <div style={{marginBottom:14}}>
-          <BackstageCard
-            cardType={String((publicState as any).backstageCard.cardType || '')}
-            ownerId={(publicState as any).backstageCard.playerId}
-            ownerName={players.find((p:any)=>p.id===(publicState as any).backstageCard.playerId)?.name || (publicState as any).backstageCard.playerId}
-            position={(publicState as any).backstageCard.position}
-            players={players.map((p:any)=>({id:p.id,name:p.name}))}
-            canAct={true}
-            onUse={(cardType, targetPlayerId) => {
-              const bc = (publicState as any).backstageCard;
-              if (!bc) return;
-              getSocket().emit('gm:reaction_use', { sourcePlayerId: bc.playerId, cardType, targetPlayerId: targetPlayerId || null }, (ack:any) => {
-                if (!ack?.success) console.warn('reaction use failed', ack);
-              });
-            }}
-            onDiscard={() => {
-              const bc = (publicState as any).backstageCard;
-              if (!bc) return;
-              getSocket().emit('gm:backstage_discard', { playerId: bc.playerId }, (ack:any) => {
-                if (!ack?.success) console.warn('discard failed', ack);
-              });
-            }}
-          />
-        </div>
+      {publicState?.lastReaction && (
+        <div style={{marginBottom:14}}><ReactionResult event={publicState.lastReaction} players={publicState.players} /></div>
       )}
 
       {!roomCode ? (
@@ -473,25 +434,6 @@ export default function GameDisplay() {
                       )}
                     </div>
                   )}
-
-                  {pendingCityDecision && (
-                    <div style={{marginTop:18, padding:20, borderRadius:18, background:'linear-gradient(180deg,#2a1a4a,#151b31)', border:'1px solid #8B5CF6'}}>
-                      <div style={label}>💿 Decisión de ciudad (Hype)</div>
-                      <div style={{fontSize:22, fontWeight:900, marginTop:6}}>{decisionPlayer?.name || 'Jugador'} llegó a una ciudad</div>
-                      <div style={{opacity:.8, marginTop:6, fontSize:16}}>Hype actual: <b>{hypeLevel}</b> / 5 · Elige aquí o en Expo</div>
-                      <div className="hb-two-col" style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginTop:16}}>
-                        <button onClick={() => { const d=(publicState as any)?.pendingCityDecision; if(!d) return; getSocket().emit('gm:city_decision',{playerId:d.playerId, position:d.position, choice:'teaser'},()=>{}); }} style={{background:'#0F1530', border:'1px solid #60A5FA', borderRadius:14, padding:16, color:'#fff', textAlign:'left', cursor:'pointer'}}>
-                          <div style={{fontSize:20, fontWeight:900}}>📣 Teaser</div>
-                          <div style={{opacity:.8, marginTop:6}}>Sube hype para un lanzamiento más grande.</div>
-                        </button>
-                        <button onClick={() => { const d=(publicState as any)?.pendingCityDecision; if(!d) return; getSocket().emit('gm:city_decision',{playerId:d.playerId, position:d.position, choice:'release'},()=>{}); }} style={{background:'#0F1530', border:'1px solid #F59E0B', borderRadius:14, padding:16, color:'#fff', textAlign:'left', cursor:'pointer'}}>
-                          <div style={{fontSize:20, fontWeight:900}}>💿 Lanzar disco</div>
-                          <div style={{opacity:.8, marginTop:6}}>Convierte hype en fans ahora.</div>
-                          {hypeRewards.length > 0 && <div style={{marginTop:8, fontSize:13, opacity:.8}}>Recompensas: {hypeRewards.map((r,i)=>`H${i+1}=${r}`).join(' · ')}</div>}
-                        </button>
-                      </div>
-                    </div>
-                  )}
                 </>
               ) : (
                 <div style={{padding:'30px 10px'}}>
@@ -554,7 +496,7 @@ export default function GameDisplay() {
                         {pendingCityDecision ? 'Momento de decidir' : isFinished ? 'Fin del show' : (publicState?.status === 'playing' ? t('display.nextTrack') : t('display.waitingShow'))}
                       </div>
                       <div style={{opacity:.7, fontSize:15}}>
-                        {pendingCityDecision ? 'Teaser o Lanzar disco — el GM decide.' : isFinished ? 'Mira el resultado final.' : (publicState?.status === 'playing' ? t('display.gmNext') : t('display.waitingGm'))}
+                        {pendingCityDecision ? t('display.cityOptional') : isFinished ? 'Mira el resultado final.' : (publicState?.status === 'playing' ? t('display.gmNext') : t('display.waitingGm'))}
                       </div>
                     </div>
                   )}
@@ -574,13 +516,11 @@ export default function GameDisplay() {
                     const pct = Math.min(100, (pos / 20) * 100);
                     const streak = p?.effects?.lossStreak ?? 0;
                     const bSide = !!p?.effects?.bSideActive;
-                    const frozen = !!p?.effects?.isFrozen;
                     const badges: string[] = [];
                     if (bSide) badges.push('🅱️ B-SIDE ACTIVO');
                     else if (streak > 0) badges.push(`❌ Racha fallos: ${streak}/2`);
-                    if (frozen) badges.push('🧊 Congelado');
-                    if (p?.effects?.stopBlastActive) badges.push('🛑 Stop Blast');
-                    if (p?.effects?.duelActive) badges.push('⚔️ Duelo');
+                    badges.push(...effectBadges(t, p.effects, players));
+                    if (isNextStopBackstage(pos, publicState?.config?.backstageInterval)) badges.push(t('player.oneHitAway'));
                     return (
                     <div key={p.id} style={{...playerRow(idx === 0), border: bSide ? '1px solid rgba(239,68,68,.5)' : (idx===0 ? '1px solid #F59E0B66' : '1px solid #2A335A'), boxShadow: bSide ? '0 0 24px rgba(239,68,68,.12)' : undefined}}>
                       <div style={{display:'flex', alignItems:'center', gap:14, flex:1}}>
@@ -609,76 +549,31 @@ export default function GameDisplay() {
         </>
       )}
 
-      {(publicState as any)?.backstageCard && !isFinished && (
+      {showTourModal && modalTile && (
+        <TourModal
+          key={tourKey}
+          landingTile={modalTile}
+          landingCity={getCity(modalTile.cityId)}
+          actName={modalTile.act ? ((tourUiEs as any)?.tour?.acts?.[modalTile.act]?.name || modalTile.act) : null}
+          winnerName={landedPlayer?.name}
+          decisionPlayer={decisionPlayer}
+          hypeMax={publicState?.hype?.max ?? 0}
+          onClose={() => setDismissedTourKey(tourKey)}
+        />
+      )}
+
+      {backstageCard && !showTourModal && !isFinished && (
         <div style={modalOverlay} className="hb-modal-overlay">
           <div style={{...modalCard, maxWidth:900}} className="hb-modal-card">
-            <div style={{marginBottom:12, display:'flex', justifyContent:'space-between', gap:10, alignItems:'center'}}>
-              <div style={{fontSize:13, letterSpacing:1.5, color:'#FCD34D', fontWeight:800}}>🎸 BACKSTAGE MOMENT</div>
-              <div style={{fontSize:12, opacity:.7}}>Resuelve para continuar</div>
-            </div>
             <BackstageCard
-              cardType={String((publicState as any).backstageCard.cardType || '')}
-              ownerId={(publicState as any).backstageCard.playerId}
-              ownerName={players.find((p:any)=>p.id===(publicState as any).backstageCard.playerId)?.name || (publicState as any).backstageCard.playerId}
-              position={(publicState as any).backstageCard.position}
-              players={players.map((p:any)=>({id:p.id,name:p.name}))}
-              canAct={true}
-              onUse={(cardType, targetPlayerId) => {
-                const bc = (publicState as any).backstageCard;
-                if (!bc) return;
-                getSocket().emit('gm:reaction_use', { sourcePlayerId: bc.playerId, cardType, targetPlayerId: targetPlayerId || null }, (ack:any) => {
-                  if (!ack?.success) console.warn('reaction use failed', ack);
-                });
-              }}
-              onDiscard={() => {
-                const bc = (publicState as any).backstageCard;
-                if (!bc) return;
-                getSocket().emit('gm:backstage_discard', { playerId: bc.playerId }, (ack:any) => {
-                  if (!ack?.success) console.warn('discard failed', ack);
-                });
-              }}
+              cardType={backstageCard.cardType}
+              ownerId={backstageCard.playerId}
+              ownerName={players.find((p:any)=>p.id===backstageCard.playerId)?.name || backstageCard.playerId}
+              position={backstageCard.position}
+              players={players}
             />
           </div>
         </div>
-      )}
-
-      {showPendingCityModal && pendingLandingTile && (
-        <TourModal
-          key={`pending-${pendingCityDecision?.playerId}-${pendingCityDecision?.position}`}
-          landingTile={pendingLandingTile}
-          landingCity={pendingLandingCity}
-          actName={pendingActName}
-          winnerName={decisionPlayer?.name || 'Jugador'}
-          pendingCityDecision={pendingCityDecision}
-          decisionPlayer={decisionPlayer}
-          hypeLevel={hypeLevel}
-          winnerPlayer={decisionPlayer}
-          onClose={() => { /* bloqueado hasta decidir */ }}
-          onCityDecision={(choice: 'teaser' | 'release') => {
-            const d = (publicState as any)?.pendingCityDecision;
-            if (!d) return;
-            const s = getSocket();
-            s.emit('gm:city_decision', { playerId: d.playerId, position: d.position, choice }, (ack:any) => {
-              if (!ack?.success) console.warn('city decision failed', ack);
-            });
-          }}
-        />
-      )}
-
-      {!showPendingCityModal && showTourModal && landingTile && !isFinished && (
-        <TourModal
-          key={tourKey || 'tour'}
-          landingTile={landingTile}
-          landingCity={landingCity}
-          actName={actName}
-          winnerName={winnerName}
-          pendingCityDecision={null}
-          decisionPlayer={null}
-          hypeLevel={0}
-          winnerPlayer={winnerPlayer}
-          onClose={() => setDismissedTourKey(tourKey)}
-          onCityDecision={() => {}}
-        />
       )}
 
       {isFinished && (

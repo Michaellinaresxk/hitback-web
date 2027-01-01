@@ -152,6 +152,19 @@ export async function sendPlayerBet(tokenValue: number) {
   });
 }
 
+type PlayerAction = 'gm:city_decision' | 'gm:reaction_use' | 'gm:backstage_discard';
+
+/** City and backstage actions. The server only accepts them from the player they belong to. */
+export async function sendPlayerAction(event: PlayerAction, payload: Record<string, unknown>) {
+  const s = getSocket();
+  return new Promise<any>((resolve) => {
+    s.emit(event, payload, (ack: any) => {
+      useRoomStore.getState().setError(ack?.success ? null : (ack?.error?.message || ack?.error?.code || 'No se pudo completar la acción'));
+      resolve(ack);
+    });
+  });
+}
+
 export function syncRoom() {
   const s = getSocket();
   s.emit('room:sync', {});
