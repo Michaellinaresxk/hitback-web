@@ -11,7 +11,7 @@ export type PlayerEffects = {
 /** Result of the last Reaction Card, as settled by the server. */
 export type ReactionEvent = {
   cardType: string; sourcePlayerId: string; targetPlayerId?: string | null; round: number;
-  action?: string; noEffect?: boolean; deduction?: number; leaderId?: string; recipientId?: string;
+  action?: string; noEffect?: boolean; reason?: string; deduction?: number; leaderId?: string; recipientId?: string;
   targetPlayerIds?: string[]; effectId?: string;
 };
 export type PublicState = {

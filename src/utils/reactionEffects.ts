@@ -38,7 +38,7 @@ export function describeUpcomingEffect(t: Translate, cardType: string, holderId:
 
 /** What the card did, from the result settled by the server. */
 export function describeReaction(t: Translate, event: ReactionEvent, players: EffectPlayer[]) {
-  const key = event.action === 'unfrozen' ? 'UNMUTE' : event.cardType;
+  const key = event.reason === 'ALREADY_ACTIVE' ? event.reason : event.action === 'unfrozen' ? 'UNMUTE' : event.cardType;
   const leaderIds = event.leaderId ? [event.leaderId] : event.targetPlayerIds || [];
   return fill(t(`cards.${event.noEffect ? 'noEffect' : 'effects'}.${key}`), {
     holder: byId(players, event.sourcePlayerId) ?? event.sourcePlayerId,
@@ -58,11 +58,11 @@ export function effectBadges(t: Translate, effects: PlayerEffects | undefined, p
     badges.push(rounds > MUTE_ROUNDS ? `${t('cards.hold')} ${rounds}` : t('cards.frozen'));
   }
   if (effects.stopBlastActive) badges.push(t('cards.stopBlast'));
-  if (effects.duelActive) badges.push(`${t('cards.duel')} · ${byId(players, effects.duelOpponentId) ?? ''}`);
+  if (effects.duelActive) badges.push(`${t('cards.duel')}: ${byId(players, effects.duelOpponentId) ?? ''}`);
   const partners: Array<[string, string | null | undefined]> = [
-    ['🤝', effects.alliancePartnerId], ['🎤', effects.featuringPartnerId], ['✍️', effects.recordDealSignedId],
+    ['Alliance', effects.alliancePartnerId], ['Featuring', effects.featuringPartnerId], ['Record Deal', effects.recordDealSignedId],
   ];
-  partners.forEach(([emoji, id]) => { const name = byId(players, id); if (name) badges.push(`${emoji} ${name}`); });
+  partners.forEach(([label, id]) => { const name = byId(players, id); if (name) badges.push(`${label}: ${name}`); });
   return badges;
 }
 

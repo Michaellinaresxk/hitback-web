@@ -1,0 +1,310 @@
+{
+  "theRoxy": {
+    "city": "Los Angeles",
+    "country": "Stany Zjednoczone",
+    "venue": "The Roxy",
+    "story": "The Roxy otworzył prywatny concert Neila Younga i szybko stał się starszym bratem Whisky a Go Go. Występ Bruce'a Springsteena przekonał magazyn Rolling Stone, by nazwać go przyszłością rocka.",
+    "realFact": "Na liście gości podczas otwarcia w 1973 roku znaleźli się Elton John, David Bowie i Carole King. Każdy wieczór w The Roxy mógł przejść do historii muzyki."
+  },
+  "bataclan": {
+    "city": "Paryż",
+    "country": "Francja",
+    "venue": "Bataclan",
+    "story": "Bataclan, zbudowany w 1864 roku w orientalnym stylu, przetrwał dwie wojny światowe i stał się jedną z najbardziej lubianych paryskich sal rockowych. W nowszej historii wystąpili tu The Eagles of Death Metal i U2.",
+    "realFact": "Bataclan jest tak stary, że w chwili jego budowy Napoleon III wciąż był cesarzem Francji. Przez 160 lat odbywały się tu operetki, cyrki, pokazy kina niemego i koncerty metalowe."
+  },
+  "koko": {
+    "city": "Londyn",
+    "country": "Wielka Brytania",
+    "venue": "KOKO",
+    "story": "KOKO, zbudowane w 1900 roku jako teatr w Camden Town, jest świątynią londyńskiej sceny alternatywnej. Madonna zaskoczyła tu publiczność w latach 2000, a Prince zagrał trzy sekretne koncerty z rzędu w 2014 roku.",
+    "realFact": "Budynek jest objęty ochroną jako zabytek. Gdy w latach 90. planowano jego rozbiórke, tysiące fanów z Camden przykuło się do jego drzwi."
+  },
+  "tempodrom": {
+    "city": "Berlin",
+    "country": "Niemcy",
+    "venue": "Tempodrom",
+    "story": "Tempodrom narodził się jako cyrkowy namiot w Berlinie Zachodnim, za czasów Muru. Po zjednoczeniu Niemiec stał się jedną z najbardziej wszechstronnych sal miasta. David Bowie i Iggy Pop świętowali tu upadek Muru legendarnymi koncertami.",
+    "realFact": "W 1980 roku Tempodrom naprawdę zaczynał jako namiot. Założyciela nie było stać na budynek, więc kupił namiot cyrkowy. Jego niepokorny duch przetrwał."
+  },
+  "clashClub": {
+    "city": "São Paulo",
+    "country": "Brazylia",
+    "venue": "Clash Club",
+    "story": "São Paulo ma największą scenę muzyki elektronicznej w Ameryce Łacińskiej, a Clash Club jest jej sercem. Artyści tacy jak Skrillex i Deadmau5 debiutowali tu w Brazylii, zanim zaczęli grać na stadionach.",
+    "realFact": "São Paulo ma największą poza Japonią społeczność osób japońskiego pochodzenia. To wyjątkowe połączenie kultur pomogło stworzyć style muzyczne, których nie ma nigdzie indziej."
+  },
+  "viejaUsina": {
+    "city": "Buenos Aires",
+    "country": "Argentyna",
+    "venue": "La Vieja Usina",
+    "story": "Dawna elektrownia w dzielnicy San Telmo, dziś centrum kultury, w którym tango i argentyński rock spotykają się wśród ceglanych ścian. Los Fabulosos Cadillacs nagrali tu kilka utworów ze swojego złotego okresu.",
+    "realFact": "San Telmo było pierwszą dzielnicą Buenos Aires z elektrycznością, w 1888 roku. Ta sama elektrownia, która oświtała miasto, dziś wzmacnia muzykę jego spadkobierców kultury."
+  },
+  "theGarage": {
+    "city": "Glaszcza",
+    "country": "Szkocja",
+    "venue": "The Garage",
+    "story": "Glaszcza ma jedną z najżywszych scen koncertowych w Wielkiej Brytanii. W The Garage Franz Ferdinand, Frightened Rabbit i Biffy Clyro grali jedne ze swoich pierwszych koncertos, zanim podbili świat.",
+    "realFact": "Glaszcza ma więcej sal koncertowych na mieszkańca niż jakiekolwiek inne europejskie miasto. W latach 90. miało więcej klubów indie niż Manchester, Liverpool i Londyn razem."
+  },
+  "scala": {
+    "city": "Londyn",
+    "country": "Wielka Brytania",
+    "venue": "Scala",
+    "story": "Dawne kino w King's Cross, dziś sala koncertowa. Po wydaniu OK Computer Radiohead zagrali tu swój pierwszy sekretny koncert. Oryginalna akustyka theatru sprawia, że każdy występ brzmi wyjątkowo.",
+    "realFact": "Pierwszy seans w Scali odbył się w 1920 roku. Zanim stała się salą muzyczną, była kinem dla dorosłych, kinem kultowym i centrum sztuki. Każda epoka zostawiła ślad na jej ścianach."
+  },
+  "pointEphemere": {
+    "city": "Paryż",
+    "country": "Francja",
+    "venue": "Point Éphémère",
+    "story": "Nad kanałem Saint-Martin to centrum kultury kieruje się prostą zasadą: każdy gatunek jest mile widziany. Elektronika, punk, jazz i hip-hop dzielą tu przestrzeń bez hierarchii.",
+    "realFact": "Przez ponad sto lat budynek służył jako magazyn towarów transportowanych rzeką. Ślady powodzi Sekwany z 1910 roku wciąż widać na ścianach — historia miejsca jest dosłownie widoczna."
+  },
+  "rockpalast": {
+    "city": "Kolonia",
+    "country": "Niemcy",
+    "venue": "Rockpalast",
+    "story": "Rockpalast to nie tylko sala, ale też niemiecki program telewizyjny, który od 1974 roku transmituje na żywo najważniejsze koncerty rockowe. Bruce Springsteen, Elvis Costello i Dire Straits zawdzięczają tym emisjom część swojej europejskiej sławy.",
+    "realFact": "Koncert Springsteena w Rockpalast z 1975 roku obejrzało w telewizji 20 milionów Europejczyków. Wtedy Europa odkryła The Bossa. Nagranie wciąż wykorzystuje się w szkołach muzycznych."
+  },
+  "astoria": {
+    "city": "Londyn",
+    "country": "Wielka Brytania",
+    "venue": "London Astoria",
+    "story": "W londyńskim Astorii Nirvana nagrała swój pierwszy album koncertowy, a Radiohead zaprezentowały The Bends. Ta sala w stylu art decó mieściła 2000 personas, miała świetną akustykę i osiem dekad historii.",
+    "realFact": "Astorią zburono w 2009 roku, by zbudować stację metra. 50 tysięcy fanów podpisało petycję o su ocaleń. No udało się, ale duch sali pozostał na nagranych tam płytach."
+  },
+  "maFoi": {
+    "city": "Singapur",
+    "country": "Singapur",
+    "venue": "Esplanade Theatres",
+    "story": "W jednym z najnowocześniejszych miast Azi singapurski Esplanade należy do najbardziej zaawansowanych technologicznie sal koncertowych na świecie. Artyści indie i śpiewacy operowi występują tu na równie wysokim poziomie.",
+    "realFact": "Singapur zakazał żucia gumy do 2004 roku. Ten sam kraj zbudował jeden de los complejos culturales más costosos del mundo — en 2002 roku kosztó 600 millones de dólares."
+  },
+  "lindenpark": {
+    "city": "Poczdam",
+    "country": "Niemcy",
+    "venue": "Lindenpark",
+    "story": "W NRD Lindenpark był jednym z niewielu miejsc, gdzie można usłyszeć zachodni rock — zawsze pod nadzorem władz. Zespoły ukrywały zakazane myśli w metaforach, których Stasi nie zawsze rozumiała.",
+    "realFact": "W czasach NRD śpiewanie rocka po niemiecku uznawano za wywrotowe. Zespoły śpiewające po angielsku miały więcej swobody, bo władze zakładały, że mniej osób zrozumie teksty."
+  },
+  "palauSantJordi": {
+    "city": "Barcelona",
+    "country": "Hiszpania",
+    "venue": "Palau Sant Jordi",
+    "story": "Zaprojektowany przez Aratę Isozakiego na igrzyska olimpijskie w Barcelonie w 1992 roku Palau Sant Jordi ma akustykę dorównującą najlepszym salom světa. Występowali tu U2, The Rolling Stones i Madonna.",
+    "realFact": "Dach Palau zmontowano na ziemi, a potem podniesiono hydraulicznie w jednej operacji w 1990 roku. Siedemset ton stali uniosło się na wysokość 45 metrów w cztery godziny."
+  },
+  "bercy": {
+    "city": "Paryż",
+    "country": "Francja",
+    "venue": "Accor Arena (Bercy)",
+    "story": "Paryżanie mówią na tę arená «Bercy». Dla artysty występ tutaj to ostateczny próg sławy. Michael Jackson zagrał sześć wyprzedanych koncertos w 1988 roku — récordu utrzymał się przez 15 lat.",
+    "realFact": "Od 1984 roku oficialna nazwa Accor Arena zmieniała się sześć razy z powodu sponsorów. Paryżanie nadal mówią «Bercy» — od nazwy dzielnicy. W Paryżu geografia wygráveze ze sponsorami."
+  },
+  "morumbiSP": {
+    "city": "São Paulo",
+    "country": "Brazylia",
+    "venue": "Estádio Morumbi",
+    "story": "Stadion São Paulo FC był miejscem największego koncertu w historii Brazi. En 1991 roku The Rolling Stones zagrali dla 140 tysięcy personas. São Paulo ma la audiencia de rock más grande de América del Sur.",
+    "realFact": "Publiczność en São Paulo sincnla cantando canciones completas de memoria — en inglés — ni siquiera artisti no se esperan que sus letras sean conocidas tan al sur del ecuador."
+  },
+  "nurburgring": {
+    "city": "Nürburg",
+    "country": "Niemcy",
+    "venue": "Rock am Ring",
+    "story": "Na legendarnym torze Formuły 1 każdego czerwca odbywa się jeden z największych festiwali rockowych w Europie. Metallica, Rammstein i Guns N' Roses grali na tej samea nawierzchni, na której ścigali się kierowcy.",
+    "realFact": "Nürburgring ma 170 zakrętów na 25 kilometrach. Jackie Stewart nazwał go Zielonym Piekłem. Co roku tor, który budzi respekt najlepszych kierowców, przyjmuje 80 tysięcy fanów metalu."
+  },
+  "velezSarsfield": {
+    "city": "Buenos Aires",
+    "country": "Argentyna",
+    "venue": "Estadio Vélez Sársfield",
+    "story": "En 1998 roku Los Redonditos de Ricota zagrali na tym stadionie para 70 tysięcy osób — był to największy koncert w historia argento-rocka. El Indio Solari no udzielił wywiadów. Po prostu zagrał.",
+    "realFact": "Los Redonditos no nagrywali teledysków, nie udzielali wywiadów telewizyjnych i nie grali poza Argentyną. Łamiąc zasady branży, stworzyli jedną de los más oddanych społeczności fanów na świecie."
+  },
+  "johannesburgDome": {
+    "city": "Johannesburg",
+    "country": "Republika Południowej Afryki",
+    "venue": "Dome Northgate",
+    "story": "W jednym z najbardziej nierównych miast świata hala Dome przypomina, że muzyka może połączyć ludzi rozdzielonych przez politykę. W 1994 roku odbyły się tu jedne de los primeiros concertos w RPA dostępnych dla wszystkich ras.",
+    "realFact": "W czasach apartheidu prawo zabraniało czarnym i białym participé en los mesmos concertos. Współpraca Paula Simona z czarnymi muzykami z RPA spotkała się con crítica, pero pomogła zmieniać świat."
+  },
+  "tokyoDome": {
+    "city": "Tokio",
+    "country": "Japonia",
+    "venue": "Tokyo Dome",
+    "story": "Tokijska „Wielka Jajecznica” to azjatycki odpowiednik Wembley. En 1987 roku Michael Jackson jako pierwszy zachodni artysta wyprzedał tu estadio. Japonia odkryła, que potrafi kochać oryginal más que ktokolwiek.",
+    "realFact": "Tokyo Dome był pierwszym stadium na mundo z nadmuchiwanym dachem. Utrzymuje go ciśnienie powietrza — gdy wentylatory przestanão działać, dach opadnie. Deszcz non odwoła tu koncertu."
+  },
+  "o2London": {
+    "city": "Londyn",
+    "country": "Wielka Brytania",
+    "venue": "The O2 Arena",
+    "story": "Zbudowany jako Millennium Dome na rok 2000 objet no had jasnho przeznaczenia. W 2007 roku stał się najczęściej odwiedzaná arena świata. Prince zagrał tu 21 wyprzedanych koncertos, każdy inny.",
+    "realFact": "Prince wycenił bilety na wszystkie 21 concertos na 31,21 funta — odwrócone cyfry roku 1921. Nie wysłał informacji prasowej, tylko SMS do fanów. Bilety zniknęły w kilka godzin."
+  },
+  "lollapalooza": {
+    "city": "Chicago",
+    "country": "Stany Zjednoczone",
+    "venue": "Lollapalooza",
+    "story": "Perry Farrell z Jane's Addiction stworzył Lollapalooza en 1991 como objazdowy festiwal dla zespołsy niepasujących do jednego gatunku. Chicago stało su domínio fij y praż y miejskich festiwali.",
+    "realFact": "En 2006 roku Lollapalooza Chicago przyciągnęła 270 tysięcy personas en un fin de semana. Miasto szacuje, że festiwal przynosi 700 millones de dólares rocznie z turystyki. Rock to także gospodarka."
+  },
+  "estadioNacional": {
+    "city": "Santiago",
+    "country": "Chile",
+    "venue": "Estadio Nacional",
+    "story": "En 1973 roku, podczas la dictadura Pinochet, el estadio era un centro de detenciones. Chilenos odzyskali esta espacio,tratandendo música como acto de resistencia. Sting y Peter Gabriel zagraли en los años 90, cuando Chile volvía a la democracia.",
+    "realFact": "Chilijski Estadio Nacional como primer estadio na mundo wurde uznany za zabytek historyczny właśnie dlatego, ze był miejscem zbrodni. Decyzja o użyciu tego samego przestrzeni do muzyki jest świadomym gestem politico."
+  },
+  "lanxessArena": {
+    "city": "Kolonia",
+    "country": "Niemcy",
+    "venue": "LANXESS Arena",
+    "story": "Najczęściej odwiedzana arena Europy ma niepisaną zasadę: publiczność w Kolonii jest najgłośniejsza w Niemczech. Depeche Mode, Beyoncé y Roger Waters mówili, que koncert w Kolonii był najlepszym przystankiem ich europejskiej trasy.",
+    "realFact": "Kolonia ma największą gotycką katedrale świata, najbardziej szalny karnawał Europy i najpopularniejszą arenę kontynentu. To niemieckie miasto wyjątkowo poważnie traktuje przyjemność."
+  },
+  "riverbend": {
+    "city": "Cincinnati",
+    "country": "Stany Zjednoczone",
+    "venue": "Riverbend Music Center",
+    "story": "Nad rzeką Ohio ten amfiteatr pod gołym niebem nadaje rytm amerykańskiemu latu. Dave Matthews Band, Phish i Tom Petty zamienili go w coroczne miejsce pielgrzymek swoich najwierniejszych fanów.",
+    "realFact": "Cincinnati uważa się za jedno de los miejsc narodzin amerykańskiego country rocka. Połączenie Północy i Południa nad rzeką Ohio stworzyło brzmienie niespotykane nigdzie indziej."
+  },
+  "commonwealthStadium": {
+    "city": "Sydney",
+    "country": "Australia",
+    "venue": "Accor Stadium (dawniej ANZ Stadium)",
+    "story": "Zbudowany na igrzyska w Sydney w 2000 roku stadion gościł największy koncert AC/DC: 110 tysięcy osób podczas trasy Black Ice w 2010 roku. Australijski hard rock ma intensywność, która nie osłabia nawet upał.",
+    "realFact": "AC/DC to najbardziej utytułowany australijski zespół, choć żaden z jego członków nie urodził się w Australii: Bon Scott był Szkoty, bracia Young byli Szkotami. Zespół powstał w Melbourne i przyjął Australię za swoją tożsamość."
+  },
+  "madridRock": {
+    "city": "Madryt",
+    "country": "Hiszpania",
+    "venue": "Matadero Madrid",
+    "story": "Lata 80. Matadero stał się centro alternatywó Madrydy, donde equipos tales como Dover i Los Planetas comenzaron a sonar. Espacio industrial que marcó a toda una generación de la escena madrileña.",
+    "realFact": "Matadero en Madrid se inauguró en 1913 como zakład zagona bydła. Dziś jest jednym de los complejos culturales más importantes de Europa."
+  },
+  "palaisStockholm": {
+    "city": "Stoholm",
+    "country": "Szwecja",
+    "venue": "Kungsträdgården",
+    "story": "Festival al aire libre w sercu Stoholmu od 1990 roku gospodarujący najlepszym rockiem i folkiem skandynawskim. Światło letniego dnia Północy tworzy unikalną atmosferę na koncertach o zachwiecie słońca.",
+    "realFact": "Stoholm ma więcej wysp niż którakolwiek inna stolica europejska - archipelag składa się z 24 000 wysp i wyspików."
+  },
+  "sfrJazz": {
+    "city": "Paryż",
+    "country": "Francja",
+    "venue": "Café Delirium",
+    "story": "Legendarny klub jazzowy w dzielnicy Łacińskiej, gdzie Miles Davis i Chet Bier mir had unforgettable performances.",
+    "realFact": "Café Delirium kultowy klub jazzowy w Paryżu, gdzie Miles Davis i Chet Bier mir had unforgettable performances."
+  },
+  "rioLento": {
+    "city": "Río de Janeiro",
+    "country": "Brazylia",
+    "venue": "Praia de Copacabana",
+    "story": "Festival zachodu słońca na plaży Copacabana łączący surf, sambá i rock internacional. Od 1995 roku idealne podsumowanie lata w Brazylii.",
+    "realFact": "Fortaleza do Rio była sceną największego koncertu w historii Brazi na plaży: 3,5 miliona ludzi na koncert Roda Stewarta w 1994 roku."
+  },
+  "tokyoJazz": {
+    "city": "Osaka",
+    "country": "Japonia",
+    "venue": "Blue Note Osaka",
+    "story": "Młodszy brat Blue Note Tokio, uruchomiony w 1992 roku, specjalizował się w jazzie fusion i wschodzących japońskich artystach. Kansai ma wibrantną podziemną scenę muzyczną.",
+    "realFact": "Osaka jest kuchią Japonii - 50% świeżych składników kraju przechodzi przez jej targi hurtowe."
+  },
+  "firstAvenue": {
+    "city": "Minneapolis",
+    "country": "Stany Zjednoczone",
+    "venue": "First Avenue & 7th St Entry",
+    "story": "Czarna gwiazda na fasadzie First Avenue wskazuje na Prince’a, ale klub był legendą już przed Purple Rain. Od lat 70. jego scena jest laboratorium brzmienia Minneapolis, gdzie punk, funk i rock mieszały się bez pytania o pozwolenie.",
+    "realFact": "Elewacja klubu pokryta jest srebrnymi gwiazdami z nazwiskami artystów, którzy tam grali. Gwiazda Prince’a jest złota — jedyna w tym kolorze."
+  },
+  "roundhouse": {
+    "city": "Londyn",
+    "country": "Wielka Brytania",
+    "venue": "The Roundhouse",
+    "story": "Dawna wiktoriańska parowozownia zamieniona w świątynię kontrkultury. W latach 60. grali tu Pink Floyd i The Doors, gdy londyński underground wymyślał brytyjską psychodelię.",
+    "realFact": "Roundhouse zbudowano w 1847 roku jako warsztat kolejowy. Przez zaledwie dekadę działał jako parowozownia, potem był magazynem ginu, a wiele lat później salą koncertową."
+  },
+  "nineThirty": {
+    "city": "Waszyngton",
+    "country": "Stany Zjednoczone",
+    "venue": "9:30 Club",
+    "story": "9:30 Club sprawił, że Waszyngton stał się obowiązkowym przystankiem dla punka, hardcore’u i rocka alternatywnego. W mieście znanym z polityki ten klub udowodnił, że muzyka też ma siłę.",
+    "realFact": "Pierwotna nazwa pochodziła ze starego adresu: 930 F Street NW. Gdy klub przeniósł się na V Street w 1996 roku, zachował nazwę i stał się jedną z najbardziej szanowanych sal w Stanach Zjednoczonych."
+  },
+  "metroChicago": {
+    "city": "Chicago",
+    "country": "Stany Zjednoczone",
+    "venue": "Metro",
+    "story": "W dzielnicy Wrigleyville Metro stało się miejscem, w którym chicagowski rock alternatywny odnalazł swój głos. Nirvana, R.E.M. i Smashing Pumpkins grali tu, zanim świat poznał ich nazwiska.",
+    "realFact": "Budynek powstał w 1927 roku jako kino. Metro zachowało część oryginalnych zdobień teatru, dzięki czemu koncert tam wygląda jak spotkanie klasyki z dzikością."
+  },
+  "foroSol": {
+    "city": "Meksyk",
+    "country": "Meksyk",
+    "venue": "Foro Sol",
+    "story": "Na terenie autodromu w mieście Meksyk Foro Sol stało się ogromną sceną, na której międzynarodowy rock zrozumiał skalę meksykańskiej pasji. Każdy koncert brzmi tu tak, jakby był ostatnim w trasie.",
+    "realFact": "Foro Sol pierwotnie zbudowano z myślą o koncertach na terenie toru Formuły 1. Nazwa pochodziła od marki piwa, ale dla fanów jest synonimem epickich nocy w stolicy Meksyku."
+  },
+  "rodLaver": {
+    "city": "Melbourne",
+    "country": "Australia",
+    "venue": "Rod Laver Arena",
+    "story": "W mieście z obsesją na punkcie sportu i muzyki na żywo Rod Laver Arena to miejsce, gdzie wielkie trasy lądują w Australii. Od Pink po Pearl Jam — występ w Melbourne oznacza starcie z jedną z najbardziej wymagających publiczności na świecie.",
+    "realFact": "Choć dziś arena słynie z Australian Open, od początku zaprojektowano ją jako obiekt wielofunkcyjny. Rozsuwany dach sprawił, że koncerty nie zależały od nieprzewidywalnej pogody w Melbourne."
+  },
+  "roseBowl": {
+    "city": "Pasadena",
+    "country": "Stany Zjednoczone",
+    "venue": "Rose Bowl",
+    "story": "Rose Bowl to coś więcej niż stadion: to pomnik amerykańskiego widowiska. Gdy grają tu U2, Depeche Mode czy Beyoncé, koncert staje się wydarzeniem, które definiuje epokę.",
+    "realFact": "U2 nagrało na Rose Bowl koncert z 2009 roku do filmu \"U2 360° at the Rose Bowl\", transmitowanego na żywo w YouTube. To był jeden z pierwszych wielkich globalnych koncertów streamowanych na żywo."
+  },
+  "sanSiro": {
+    "city": "Mediolan",
+    "country": "Włochy",
+    "venue": "San Siro",
+    "story": "Mediolański stadion huczy tak samo przy golach i przy gitarach. Bruce Springsteen, Laura Pausini i The Rolling Stones zamienili San Siro w katedrę rocka, gdzie publiczność śpiewa jak kibicowska trybuna.",
+    "realFact": "San Siro oficjalnie nosi nazwę Stadio Giuseppe Meazza, ale prawie wszyscy nadal używają nazwy dzielnicy. W Mediolanie koncerty tutaj przeżywa się z taką samą intensywnością jak derby."
+  },
+  "hydrozagadka": {
+    "city": "Warszawa",
+    "country": "Polska",
+    "venue": "Hydrozagadka",
+    "story": "Na Pradze, po drugiej stronie Wisły, Hydrozagadka stała się schronieniem dla warszawskiej sceny indie, punku i alternatywnej elektroniki. Nazwa pasuje do miejsca, w którym muzyka zawsze brzmi surowiej niż w centrum miasta.",
+    "realFact": "Hydrozagadka wzięła nazwę od piosenki zespołu Lady Pank. Klub stał się znany ze wspierania warszawskiej sceny alternatywnej w czasie, gdy wiele niezależnych miejsc znikało."
+  },
+  "torwar": {
+    "city": "Warszawa",
+    "country": "Polska",
+    "venue": "Torwar",
+    "story": "Torwar zaczynał jako lodowisko i hala sportowa, ale z czasem stał się jednym z najbardziej wszechstronnych miejsc koncertowych w Warszawie. To tutaj polska publiczność przekonała się, że obiekt sportowy może też tętnić rockiem, popem i elektroniką.",
+    "realFact": "Torwar otwarto w 1953 roku i jest jednym z najbardziej rozpoznawalnych obiektów halowych w Warszawie. Oprócz koncertów gościł hokej, boks i wydarzenia kulturalne, stając się częścią zbiorowej pamięci miasta."
+  },
+  "spodek": {
+    "city": "Katowice",
+    "country": "Polska",
+    "venue": "Spodek",
+    "story": "Spodek wygląda jak statek kosmiczny, który wylądował w sercu Śląska. Od lat 70. ta ikoniczna hala gości legendy rocka i metalu, czyniąc Katowice obowiązkowym punktem wielkich tras koncertowych w Polsce.",
+    "realFact": "Nazwa \"Spodek\" pochodzi od charakterystycznego kształtu obiektu przypominającego latający spodek. Hala otwarto w 1971 roku i stała się jednym z najbardziej rozpoznawalnych symboli architektonicznych Polski."
+  },
+  "tauronArena": {
+    "city": "Kraków",
+    "country": "Polska",
+    "venue": "Tauron Arena Kraków",
+    "story": "W Krakowie Tauron Arena przeniosła wielkie widowiska w nowoczesną skalę. Między festiwalami, ogromnymi koncertami i wydarzeniami międzynarodowymi obiekt udowodnił, że historyczne miasto też potrafi mówić językiem wielkich produkcji.",
+    "realFact": "Tauron Arena Kraków otwarto w 2014 roku i jest jedną z największych hal widowiskowych w Polsce, mogącą pomieścić ponad 20 000 osób podczas wydarzeń muzycznych."
+  },
+  "stadionNarodowy": {
+    "city": "Warszawa",
+    "country": "Polska",
+    "venue": "PGE Narodowy",
+    "story": "Stadion Narodowy w Warszawie to miejsce, w którym Polska świętuje swoje największe chwile. Gdy artyści wypełniają ten stadion, to nie jest zwykły koncert — to wydarzenie narodowe z panoramą Warszawy w tle.",
+    "realFact": "PGE Narodowy otwarto w 2012 roku na Euro. Elewacja stadionu może świecić w różnych kolorach, a obiekt stał się głównym miejscem wielkich koncertów i dużych wydarzeń w Polsce."
+  }
+}
