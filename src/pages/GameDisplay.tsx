@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getSocket, joinRoom } from '../services/socket';
 import AwardsGala from '../components/AwardsGala';
+import BSideScreen from '../components/BSideScreen';
 import CityArrival from '../components/CityArrival';
 import ErrorNote from '../components/ErrorNote';
 import ReactionCover from '../components/ReactionCover';
@@ -9,6 +10,7 @@ import Stage, { Equalizer } from '../components/Stage';
 import Vinyl from '../components/Vinyl';
 import { useI18n } from '../i18n/useI18n';
 import { effectBadges, fill, isNextStopBackstage, upcomingReaction } from '../utils/reactionEffects';
+import { bSideMoments } from '../utils/bSide';
 import { tileAt } from '../utils/tourCity';
 import { useRoomStore } from '../store/roomStore';
 import tourUiEs from '../data/tour-ui.es.json';
@@ -47,6 +49,7 @@ export default function GameDisplay() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [audioUnlocked, setAudioUnlocked] = useState(false);
   const [arrival, setArrival] = useState<{ key: string; playerId: string; position: number; round: number } | null>(null);
+  const [bSideSeen, setBSideSeen] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioTimerRef = useRef<number | null>(null);
   const AUDIO_LIMIT_MS = 8000;
@@ -201,6 +204,12 @@ export default function GameDisplay() {
   }, [tourKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const arrivalTile = tileAt(publicState, arrival?.playerId, arrival?.position);
   const showArrival = !!arrival && arrival.round === (publicState?.round ?? 0) && !isFinished;
+  // B-SIDE goes first: the comeback explains the points, and then the winner travels.
+  const moments = bSideMoments(publicState);
+  const bSideKey = moments.length > 0 ? `${publicState?.sessionId}-${publicState?.round}` : null;
+  const showBSide = !!bSideKey && bSideSeen !== bSideKey && !round && !isFinished;
+  // Effects never play over the song.
+  const canPlaySound = () => audioUnlocked && !!audioRef.current?.paused;
   const isBetting = (round as any)?.status === 'betting';
   const bets = ((round as any)?.bets || {}) as Record<string, { tokenValue: number }>;
   // Without tokens, or blocked by a card, there is no bet to wait for.
@@ -340,7 +349,9 @@ export default function GameDisplay() {
         </div>
       )}
 
-      {showArrival && (
+      {showBSide && <BSideScreen key={bSideKey} moments={moments} nameOf={nameOf} canPlaySound={canPlaySound} onDone={() => setBSideSeen(bSideKey)} />}
+
+      {showArrival && !showBSide && (
         <CityArrival
           key={arrival.key}
           cityId={arrivalTile?.cityId || ''}
@@ -350,12 +361,12 @@ export default function GameDisplay() {
           playerName={nameOf(arrival.playerId)}
           deciding={!!decisionPlayer}
           toBackstage={!!cover}
-          canPlaySound={() => audioUnlocked && !!audioRef.current?.paused}
+          canPlaySound={canPlaySound}
           onDone={() => setArrival(null)}
         />
       )}
 
-      {cover && !showArrival && (
+      {cover && !showArrival && !showBSide && (
         <ReactionCover
           event={cover}
           players={players}
@@ -364,7 +375,7 @@ export default function GameDisplay() {
         />
       )}
 
-      {isFinished && <AwardsGala ranking={rankedPlayers} awards={publicState?.awards || []} />}
+      {isFinished && <AwardsGala ranking={rankedPlayers} awards={publicState?.awards || []} canPlaySound={canPlaySound} />}
 
       {roomCode && !audioUnlocked && <button className="hb-btn primary hb-sound" onClick={() => { void unlockAudio(); }}>{t('display.sound')}</button>}
       <ErrorNote error={lastError} />

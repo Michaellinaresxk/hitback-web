@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { BSIDE_MS, bSideMoments } from '../utils/bSide';
 import { useRoomStore } from '../store/roomStore';
 import { joinRoom, loadPlayerToken, loadLastPlayerId, sendPlayerAction, sendPlayerAnswer, sendPlayerBet } from '../services/socket';
 import BackstageCard from '../components/BackstageCard';
@@ -225,6 +226,7 @@ export default function PlayerPage() {
         card={myBackstage}
         players={publicState?.players || []}
         busy={acting}
+        extraWaitMs={bSideMoments(publicState).length * BSIDE_MS}
         onContinue={(targetPlayerId) => act('gm:reaction_use', { sourcePlayerId: myBackstage.playerId, cardType: myBackstage.cardType, targetPlayerId: targetPlayerId || null })}
       />
     );

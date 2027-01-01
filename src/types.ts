@@ -24,6 +24,8 @@ export type PendingCard = {
   leaderId?: string | null; recipientId?: string | null; targetPlayerId?: string | null; tiedLeaders?: number; tiedRecipients?: number;
 };
 export type GameAward = { playerId: string; awardId: string };
+/** What happened with B-SIDE in the last resolved round. */
+export type BSideEvent = { round: number; comebackId: string | null; activatedIds: string[] };
 export type PublicState = {
   sessionId: string; roomCode: string; status: string; mode?: string; round: number;
   players: Array<{ id: string; name: string; score: number; boardPosition: number; hype?: number; connected?: boolean; isFrozen?: boolean; availableTokens?: number[]; effects?: PlayerEffects }>;
@@ -34,6 +36,7 @@ export type PublicState = {
   backstageCard?: PendingCard | null;
   lastReaction?: ReactionEvent | null;
   awards?: GameAward[];
+  bSide?: BSideEvent | null;
   worldTourRoutes?: Record<string, Array<{ position: number; cityId: string; act?: string }>> | null;
   buzz?: { roundId: string; open: boolean; openAt: number; closeAt: number; closed: boolean; ranking: BuzzEntry[] } | null;
 };
