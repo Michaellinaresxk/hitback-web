@@ -15,6 +15,8 @@ type Props = {
   position: number;
   actName?: string | null;
   playerName: string;
+  /** What everybody wants to know about the round: the right answer and who else got points. */
+  news: string[];
   /** The player still has to choose what to do in the city. */
   deciding: boolean;
   /** The plane lands backstage: its card comes next, without the city poster. */
@@ -25,7 +27,7 @@ type Props = {
 };
 
 /** The flight to the next city and its poster. Nobody has to touch the TV. */
-export default function CityArrival({ cityId, fromCityId, position, actName, playerName, deciding, toBackstage, canPlaySound, onDone }: Props) {
+export default function CityArrival({ cityId, fromCityId, position, actName, playerName, news, deciding, toBackstage, canPlaySound, onDone }: Props) {
   const { t, lang } = useI18n();
   const [landed, setLanded] = useState(false);
 
@@ -61,6 +63,7 @@ export default function CityArrival({ cityId, fromCityId, position, actName, pla
           <div className="hb-tight hb-center">
             <p className="hb-lead">{fill(t('display.travel'), { player: playerName })}</p>
             <h2 className="hb-h1">{city}</h2>
+            {news.map((line) => <p key={line} className="hb-lead">{line}</p>)}
           </div>
           <div className="hb-sky" aria-hidden="true">
             <i className="hb-cloud" /><i className="hb-cloud" /><i className="hb-cloud" />
@@ -88,6 +91,7 @@ export default function CityArrival({ cityId, fromCityId, position, actName, pla
             <p className="hb-poster-venue">{venue !== city ? `${venue}, ` : ''}{place.country}</p>
           </div>
           <div className="hb-poster-foot">
+            {news.length > 0 && <p>{news.join(' ')}</p>}
             <p><b>{t('display.fact')}</b> {place.realFact || place.story || t('display.factFallback')}</p>
             <div className="hb-ticket small">
               <div>{actName && <span>{actName}</span>}<b>{deciding ? fill(t('display.cityWho'), { player: playerName }) : t('display.nextTrack')}</b></div>

@@ -16,6 +16,7 @@ type Props = {
   ranking: Finalist[];
   awards: GameAward[];
   canPlaySound: () => boolean;
+  onPlayAgain: () => void;
 };
 
 function Confetti() {
@@ -29,7 +30,7 @@ function Confetti() {
 }
 
 /** The ceremony at the end of the tour: one envelope per player, from last to first, and then every trophy together. */
-export default function AwardsGala({ ranking, awards, canPlaySound }: Props) {
+export default function AwardsGala({ ranking, awards, canPlaySound, onPlayAgain }: Props) {
   const { t, lang } = useI18n();
   const [step, setStep] = useState(0);
   const [opened, setOpened] = useState(false);
@@ -100,6 +101,7 @@ export default function AwardsGala({ ranking, awards, canPlaySound }: Props) {
             );
           })}
         </ol>
+        <div><button className="hb-btn primary" onClick={onPlayAgain}>{t('display.playAgain')}</button></div>
       </div>
     </div>
   );
