@@ -4,7 +4,7 @@ import { REACTION_CARDS } from '../data/reactionCards';
 import { useI18n } from '../i18n/useI18n';
 import { fill } from '../utils/reactionEffects';
 
-const SECTIONS = ['goal', 'round', 'bets', 'tour', 'hype', 'backstage'];
+const SECTIONS = ['goal', 'round', 'bets', 'tour', 'hype', 'backstage', 'bside'];
 
 export default function RulesPage() {
   const { t } = useI18n();

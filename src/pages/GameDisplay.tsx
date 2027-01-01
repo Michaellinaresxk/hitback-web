@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { getSocket, joinRoom } from '../services/socket';
+import { getSocket, joinRoom, loadDisplayRoom, loadDisplayToken, saveDisplayRoom } from '../services/socket';
 import AwardsGala from '../components/AwardsGala';
 import BSideScreen from '../components/BSideScreen';
 import CityArrival from '../components/CityArrival';
@@ -11,6 +11,7 @@ import Vinyl from '../components/Vinyl';
 import { useI18n } from '../i18n/useI18n';
 import { effectBadges, fill, isNextStopBackstage, upcomingReaction } from '../utils/reactionEffects';
 import { bSideMoments } from '../utils/bSide';
+import { bonusTexts, solutionText } from '../utils/roundResult';
 import { tileAt } from '../utils/tourCity';
 import { useRoomStore } from '../store/roomStore';
 import tourUiEs from '../data/tour-ui.es.json';
@@ -18,7 +19,7 @@ import tourUiEs from '../data/tour-ui.es.json';
 const TOUR_STOPS = 21;
 const API = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
-function AnswerLog({ lastAnswer, players, resolved, winnerName, answererName }: any) {
+function AnswerLog({ lastAnswer, players, resolved, winnerName, answererName, news }: any) {
   const { t } = useI18n();
   const answers = [...(lastAnswer.answers || [])].sort((a: any, b: any) => (a.atMs || 0) - (b.atMs || 0));
   return (
@@ -28,6 +29,7 @@ function AnswerLog({ lastAnswer, players, resolved, winnerName, answererName }: 
           : winnerName ? fill(t('display.correct'), { player: winnerName, points: lastAnswer.pointsAwarded || 0 })
             : t('player.noWinner')}
       </p>
+      {news.map((line: string) => <p key={line} className="hb-lead">{line}</p>)}
       {answers.length > 0 && (
         <ol className="hb-well hb-tight" style={{ listStyle: 'none' }} aria-label={t('display.answers')}>
           {answers.map((a: any) => (
@@ -49,6 +51,7 @@ export default function GameDisplay() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [audioUnlocked, setAudioUnlocked] = useState(false);
   const [arrival, setArrival] = useState<{ key: string; playerId: string; position: number; round: number } | null>(null);
+  const [previousRoom, setPreviousRoom] = useState(loadDisplayRoom);
   const [bSideSeen, setBSideSeen] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioTimerRef = useRef<number | null>(null);
@@ -171,11 +174,20 @@ export default function GameDisplay() {
       // Display joins as public screen; GM role is reserved for the HITBACK app.
       await joinRoom({ roomCode: data.roomCode, role:'display' });
       useRoomStore.getState().setIdentity({ roomCode: data.roomCode, role:'display' });
+      saveDisplayRoom(data.roomCode);
       useRoomStore.getState().setLastAnswer(null);
       useRoomStore.getState().setError(null);
     } catch (e:any) {
       useRoomStore.getState().setError(e.message || 'create failed');
     } finally { setCreating(false); }
+  };
+
+  const returnToRoom = async (code: string) => {
+    void unlockAudio();
+    setCreating(true);
+    const ack = await joinRoom({ roomCode: code, role: 'display', token: loadDisplayToken(code) || undefined });
+    if (!ack?.success) { saveDisplayRoom(null); setPreviousRoom(null); }
+    setCreating(false);
   };
 
   const isRoundResolved = !!lastAnswer?.roundResolved;
@@ -190,6 +202,8 @@ export default function GameDisplay() {
   const backstageCard = publicState?.backstageCard || null;
   const isFinished = publicState?.status === 'finished' || !!lastAnswer?.gameOver;
   const nameOf = (id: string) => players.find((p: any) => p.id === id)?.name || '';
+  useEffect(() => { if (isFinished) saveDisplayRoom(null); }, [isFinished]);
+  const news = isRoundResolved ? [solutionText(t, lastAnswer?.solution), ...bonusTexts(t, lastAnswer?.bonuses, nameOf)].filter((line): line is string => !!line) : [];
   // The cover stays up after the player continues, now with the result, until the next round starts.
   const settledCard = !round && !publicState?.lastReaction?.automatic ? publicState?.lastReaction : null;
   const cover = isFinished ? null : backstageCard ? upcomingReaction(backstageCard) : settledCard;
@@ -221,7 +235,7 @@ export default function GameDisplay() {
   const inRoom = players.filter((p: any) => p.connected).length;
   const started = publicState?.status === 'playing';
   const answerLog = lastAnswer && (
-    <AnswerLog lastAnswer={lastAnswer} players={players} resolved={isRoundResolved} winnerName={winnerName} answererName={answererName} />
+    <AnswerLog lastAnswer={lastAnswer} players={players} resolved={isRoundResolved} winnerName={winnerName} answererName={answererName} news={news} />
   );
 
   return (
@@ -235,6 +249,7 @@ export default function GameDisplay() {
           <h1 className="hb-h1">{t('display.createTitle')}</h1>
           <p className="hb-lead">{t('display.createDesc')}</p>
           <button className="hb-btn primary" onClick={createRoom} disabled={creating}>{creating ? t('display.creating') : t('display.createBtn')}</button>
+          {previousRoom && <button className="hb-btn" onClick={() => { void returnToRoom(previousRoom); }} disabled={creating}>{fill(t('display.backToRoom'), { code: previousRoom })}</button>}
         </section>
       ) : !started && !isFinished ? (
         <section className="hb-glass hb-panel hb-lobby">
@@ -359,6 +374,7 @@ export default function GameDisplay() {
           position={arrival.position}
           actName={arrivalTile?.act ? (tourUiEs as any).tour.acts[arrivalTile.act]?.name : null}
           playerName={nameOf(arrival.playerId)}
+          news={news}
           deciding={!!decisionPlayer}
           toBackstage={!!cover}
           canPlaySound={canPlaySound}
@@ -375,7 +391,7 @@ export default function GameDisplay() {
         />
       )}
 
-      {isFinished && <AwardsGala ranking={rankedPlayers} awards={publicState?.awards || []} canPlaySound={canPlaySound} />}
+      {isFinished && <AwardsGala ranking={rankedPlayers} awards={publicState?.awards || []} canPlaySound={canPlaySound} onPlayAgain={() => window.location.reload()} />}
 
       {roomCode && !audioUnlocked && <button className="hb-btn primary hb-sound" onClick={() => { void unlockAudio(); }}>{t('display.sound')}</button>}
       <ErrorNote error={lastError} />

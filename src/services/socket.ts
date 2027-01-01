@@ -26,6 +26,14 @@ export function saveDisplayToken(roomCode: string, token: string) {
 export function loadDisplayToken(roomCode: string): string | null {
   try { return localStorage.getItem(DISPLAY_TOKEN_KEY(roomCode.toUpperCase())); } catch { return null; }
 }
+// Only for this tab: after a reload the TV can go back to the game it was showing.
+const DISPLAY_ROOM_KEY = 'hitback:displayRoom';
+export function saveDisplayRoom(roomCode: string | null) {
+  try { if (roomCode) sessionStorage.setItem(DISPLAY_ROOM_KEY, roomCode); else sessionStorage.removeItem(DISPLAY_ROOM_KEY); } catch { /* storage may be blocked: the TV just won't offer the way back */ }
+}
+export function loadDisplayRoom(): string | null {
+  try { return sessionStorage.getItem(DISPLAY_ROOM_KEY); } catch { return null; }
+}
 export function clearPlayerToken(roomCode: string, playerId: string) {
   try { localStorage.removeItem(PLAYER_TOKEN_KEY(roomCode.toUpperCase(), playerId)); } catch {}
 }

@@ -8,6 +8,7 @@ import ReactionResult from '../components/ReactionResult';
 import ErrorNote from '../components/ErrorNote';
 import { useI18n } from '../i18n/useI18n';
 import { fill, reactionInvolves } from '../utils/reactionEffects';
+import { solutionText } from '../utils/roundResult';
 import { getCity, tileAt } from '../utils/tourCity';
 
 export default function PlayerPage() {
@@ -60,6 +61,16 @@ export default function PlayerPage() {
   const availableTokens = Array.isArray((me as any)?.availableTokens) ? ((me as any).availableTokens as number[]) : [1,2,3];
 
   useEffect(() => { setPicked(null); setSending(false); setBetPicked(null); setBetSending(false); setWantsToBet(false); }, [roundKey]);
+
+  // The TV tells the B-SIDE story first: no phone gets ahead of it.
+  const bSideMs = round ? 0 : bSideMoments(publicState).length * BSIDE_MS;
+  const bSideKey = bSideMs > 0 ? `${publicState?.sessionId}-${publicState?.round}` : null;
+  const [bSideSeen, setBSideSeen] = useState<string | null>(null);
+  useEffect(() => {
+    if (!bSideKey) return;
+    const timer = window.setTimeout(() => setBSideSeen(bSideKey), bSideMs);
+    return () => window.clearTimeout(timer);
+  }, [bSideKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const alreadyAnswered = Boolean(picked) || Boolean((round as any)?.answers?.[playerId || '']);
   const canAnswer = Boolean(round && round.status === 'playing' && !roundResolved && options.length > 0 && !alreadyAnswered && !sending && !frozen && playerId);
@@ -208,9 +219,10 @@ export default function PlayerPage() {
       return message(fill(t(city ? 'player.otherCity' : 'player.otherDeciding'), { player: nameOf(otherCity.playerId), city: city || '' }), t('player.watchTv'));
     }
     if (publicState?.backstageCard) return message(fill(t('player.otherBackstage'), { player: nameOf(publicState.backstageCard.playerId) }), t('player.watchTv'));
-    if (iWon) return message(fill(t('player.won'), { points: lastAnswer?.pointsAwarded ?? 0 }), t('player.wait'), 'hb-ok');
-    if (someoneElseWon) return message(fill(t('player.lost'), { player: winnerName || t('player.someone') }), t('player.wait'));
-    if (roundResolved) return message(t('player.noWinner'), t('player.wait'));
+    const solution = solutionText(t, lastAnswer?.solution);
+    if (iWon) return message(fill(t('player.won'), { points: lastAnswer?.pointsAwarded ?? 0 }), solution || t('player.wait'), 'hb-ok');
+    if (someoneElseWon) return message(fill(t('player.lost'), { player: winnerName || t('player.someone') }), solution || t('player.wait'));
+    if (roundResolved) return message(t('player.noWinner'), solution || t('player.wait'));
     return message(t('player.ready'), t(publicState?.status === 'playing' ? 'player.wait' : 'player.waitGm'));
   };
 
@@ -219,6 +231,8 @@ export default function PlayerPage() {
   if (isFinished) {
     // The TV hands out the awards and names the winner at the end.
     moment = message(t('display.finished'), t('player.watchTv'));
+  } else if (bSideKey && bSideSeen !== bSideKey) {
+    moment = message(t('player.watchTv'));
   } else if (myBackstage) {
     moment = (
       <BackstageCard
@@ -226,7 +240,6 @@ export default function PlayerPage() {
         card={myBackstage}
         players={publicState?.players || []}
         busy={acting}
-        extraWaitMs={bSideMoments(publicState).length * BSIDE_MS}
         onContinue={(targetPlayerId) => act('gm:reaction_use', { sourcePlayerId: myBackstage.playerId, cardType: myBackstage.cardType, targetPlayerId: targetPlayerId || null })}
       />
     );
@@ -250,6 +263,7 @@ export default function PlayerPage() {
       </header>
       {(!connected || joining) && <p className="hb-error" role="status">{t('player.reconnecting')}</p>}
       <ErrorNote error={lastError} />
+      {me?.effects?.bSideActive && (isBetting || asking) && !frozen && <p className="hb-lead">{t('player.bside')}</p>}
       {moment}
     </div>
   );
