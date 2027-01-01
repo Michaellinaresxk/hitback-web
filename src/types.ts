@@ -23,5 +23,6 @@ export type PublicState = {
   pendingCityDecision?: { playerId: string; position: number } | null;
   backstageCard?: { playerId: string; cardType: string; position: number; cityId?: string | null } | null;
   lastReaction?: ReactionEvent | null;
+  worldTourRoutes?: Record<string, Array<{ position: number; cityId: string; act?: string }>> | null;
   buzz?: { roundId: string; open: boolean; openAt: number; closeAt: number; closed: boolean; ranking: BuzzEntry[] } | null;
 };

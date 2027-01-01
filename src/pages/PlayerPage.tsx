@@ -1,16 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useRoomStore } from '../store/roomStore';
 import { joinRoom, loadPlayerToken, loadLastPlayerId, sendPlayerAction, sendPlayerAnswer, sendPlayerBet } from '../services/socket';
 import BackstageCard from '../components/BackstageCard';
 import ReactionResult from '../components/ReactionResult';
 import ErrorNote from '../components/ErrorNote';
-import Vinyl from '../components/Vinyl';
 import { useI18n } from '../i18n/useI18n';
-import { effectBadges, fill, isNextStopBackstage } from '../utils/reactionEffects';
+import { fill, reactionInvolves } from '../utils/reactionEffects';
+import { getCity, tileAt } from '../utils/tourCity';
 
 export default function PlayerPage() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const nav = useNavigate();
   const [search] = useSearchParams();
   const { connected, roomCode, playerId, publicState, lastError, lastAnswer } = useRoomStore();
@@ -19,7 +19,7 @@ export default function PlayerPage() {
   const [picked, setPicked] = useState<string | null>(null);
   const [betSending, setBetSending] = useState(false);
   const [betPicked, setBetPicked] = useState<number | null>(null);
-  const [showBetModal, setShowBetModal] = useState(false);
+  const [wantsToBet, setWantsToBet] = useState(false);
   const [acting, setActing] = useState(false);
 
   useEffect(() => {
@@ -51,18 +51,14 @@ export default function PlayerPage() {
   const winnerName = publicState?.players?.find((p:any) => p.id === lastAnswer?.winnerId)?.name;
   const myBackstage = publicState?.backstageCard?.playerId === playerId ? publicState?.backstageCard : null;
   const myCityDecision = publicState?.pendingCityDecision?.playerId === playerId ? publicState?.pendingCityDecision : null;
-  const streak = me?.effects?.lossStreak ?? 0;
-  const bSide = !!me?.effects?.bSideActive;
   const frozen = !!me?.effects?.isFrozen;
-  const badges = effectBadges(t, me?.effects, publicState?.players || []);
-  const nextIsBackstage = isNextStopBackstage(me?.boardPosition, publicState?.config?.backstageInterval);
   const hype = me?.hype ?? 0;
   const hypeMax = publicState?.hype?.max ?? 0;
 
   const myBet = (round as any)?.bets?.[playerId || ''] ?? null;
   const availableTokens = Array.isArray((me as any)?.availableTokens) ? ((me as any).availableTokens as number[]) : [1,2,3];
 
-  useEffect(() => { setPicked(null); setSending(false); setBetPicked(null); setBetSending(false); setShowBetModal(false); }, [roundKey]);
+  useEffect(() => { setPicked(null); setSending(false); setBetPicked(null); setBetSending(false); setWantsToBet(false); }, [roundKey]);
 
   const alreadyAnswered = Boolean(picked) || Boolean((round as any)?.answers?.[playerId || '']);
   const canAnswer = Boolean(round && round.status === 'playing' && !roundResolved && options.length > 0 && !alreadyAnswered && !sending && !frozen && playerId);
@@ -114,154 +110,148 @@ export default function PlayerPage() {
     );
   }
 
+  const isFinished = publicState?.status === 'finished' || !!lastAnswer?.gameOver;
+  const nameOf = (id?: string | null) => publicState?.players.find((p) => p.id === id)?.name || t('player.someone');
   const decidedBet = myBet || (betPicked !== null ? { tokenValue: betPicked } : null);
   const missedMine = Boolean(picked && !roundResolved && myAnswer?.correct === false && myAnswer?.playerId === playerId);
+  const asking = Boolean(round && !isBetting && !roundResolved && q);
+  const otherCity = publicState?.pendingCityDecision;
+  const reaction = publicState?.lastReaction;
+
+  const message = (title: string, text?: string, tone = '') => (
+    <section className="hb-stack hb-center hb-moment" role="status">
+      <h2 className={`hb-h2 ${tone}`}>{title}</h2>
+      {text && <p className="hb-lead">{text}</p>}
+    </section>
+  );
+
+  const renderCity = (position: number) => {
+    const city = getCity(lang, tileAt(publicState, playerId, position)?.cityId);
+    return (
+      <section className="hb-stack hb-moment">
+        <div className="hb-tight">
+          <h2 className="hb-h1">{city.city || t('player.cityTitle')}</h2>
+          <p className="hb-lead">{fill(t('player.cityHint'), { hype, max: hypeMax })}</p>
+        </div>
+        {hype < hypeMax && (
+          <button className="hb-btn tall block primary" disabled={acting} onClick={() => decideCity('teaser')}>
+            {t('player.teaser')}<small>{t('player.teaserDesc')}</small>
+          </button>
+        )}
+        {hype > 0 && (
+          <button className={`hb-btn tall block${hype >= hypeMax ? ' primary' : ''}`} disabled={acting} onClick={() => decideCity('release')}>
+            {t('player.release')}<small>{fill(t('player.fansGain'), { points: publicState?.hype?.rewards?.[hype] ?? 0 })}</small>
+          </button>
+        )}
+        <button className="hb-btn block" disabled={acting} onClick={() => decideCity('skip')}>{t('player.skip')}</button>
+      </section>
+    );
+  };
+
+  const renderBet = () => {
+    if (frozen) return message(t('player.blocked'), t('player.watchTv'));
+    if (betSending) return message(t('player.betSending'));
+    if (decidedBet) {
+      const amount = Number(decidedBet.tokenValue);
+      return message(amount ? fill(t('player.betConfirmed'), { n: amount }) : t('player.betConfirmedNo'), t('player.betWaiting'));
+    }
+    if (availableTokens.length === 0) return message(t('player.betNoTokens'), t('player.betWaiting'));
+    return (
+      <section className="hb-stack hb-moment">
+        <div className="hb-tight">
+          <h2 className="hb-h2">{t(wantsToBet ? 'player.betHowMuch' : 'player.bettingTitle')}</h2>
+          <p className="hb-lead">{t('player.bettingDesc')}</p>
+        </div>
+        {wantsToBet ? (
+          <>
+            <div className="hb-tokens">
+              {availableTokens.map((value) => (
+                <button key={value} className="hb-token" disabled={!canBet} onClick={() => void onBet(value)}>+{value}</button>
+              ))}
+            </div>
+            <button className="hb-btn block" onClick={() => setWantsToBet(false)}>{t('player.back')}</button>
+          </>
+        ) : (
+          <div className="hb-yesno">
+            <button className="hb-btn primary" disabled={!canBet} onClick={() => setWantsToBet(true)}>{t('player.yes')}</button>
+            <button className="hb-btn" disabled={!canBet} onClick={() => void onBet(0)}>{t('player.no')}</button>
+          </div>
+        )}
+      </section>
+    );
+  };
+
+  const renderQuestion = () => {
+    if (frozen) return message(t('player.blocked'), t('player.watchTv'));
+    if (options.length === 0) return message(q.text, t('player.noQuestion'));
+    if (alreadyAnswered && !picked) return message(t('player.sent'), t('player.watchTv'));
+    return (
+      <section className="hb-stack hb-moment">
+        <h2 className="hb-h2">{q.text}</h2>
+        <div className="hb-options">
+          {options.filter((opt) => !picked || picked === opt.id).map((opt) => (
+            <button key={opt.id} className={`hb-option${picked ? (missedMine ? ' wrong' : ' picked') : ''}`} disabled={!canAnswer} onClick={() => onAnswer(opt.id)}>
+              <span className="letter">{opt.id}</span>{opt.text}
+            </button>
+          ))}
+        </div>
+        {picked && <p role="status" className={`hb-lead${missedMine ? ' hb-bad' : ''}`}>{t(missedMine ? 'player.wrong' : 'player.sent')}</p>}
+      </section>
+    );
+  };
+
+  /** Nothing to do: say what is happening and send the eyes to the TV. */
+  const renderWaiting = () => {
+    if (otherCity) {
+      const city = getCity(lang, tileAt(publicState, otherCity.playerId, otherCity.position)?.cityId).city;
+      return message(fill(t(city ? 'player.otherCity' : 'player.otherDeciding'), { player: nameOf(otherCity.playerId), city: city || '' }), t('player.watchTv'));
+    }
+    if (publicState?.backstageCard) return message(fill(t('player.otherBackstage'), { player: nameOf(publicState.backstageCard.playerId) }), t('player.watchTv'));
+    if (iWon) return message(fill(t('player.won'), { points: lastAnswer?.pointsAwarded ?? 0 }), t('player.wait'), 'hb-ok');
+    if (someoneElseWon) return message(fill(t('player.lost'), { player: winnerName || t('player.someone') }), t('player.wait'));
+    if (roundResolved) return message(t('player.noWinner'), t('player.wait'));
+    return message(t('player.ready'), t(publicState?.status === 'playing' ? 'player.wait' : 'player.waitGm'));
+  };
+
+  // One thing at a time: what this player has to do right now, or a short message.
+  let moment: ReactNode;
+  if (isFinished) {
+    const champion = [...(publicState?.players || [])].sort((x, y) => y.score - x.score)[0];
+    moment = message(fill(t('display.winner'), { player: champion?.name || '' }), t('player.watchTv'));
+  } else if (myBackstage) {
+    moment = (
+      <BackstageCard
+        key={`${myBackstage.cardType}-${myBackstage.position}`}
+        cardType={myBackstage.cardType}
+        ownerId={myBackstage.playerId}
+        ownerName={me?.name || ''}
+        position={myBackstage.position}
+        players={publicState?.players || []}
+        busy={acting}
+        onContinue={(targetPlayerId) => act('gm:reaction_use', { sourcePlayerId: myBackstage.playerId, cardType: myBackstage.cardType, targetPlayerId: targetPlayerId || null })}
+      />
+    );
+  } else if (myCityDecision) moment = renderCity(myCityDecision.position);
+  else if (isBetting) moment = renderBet();
+  else if (asking) moment = renderQuestion();
+  else {
+    moment = (
+      <>
+        {reaction && reactionInvolves(reaction, playerId) && <ReactionResult event={reaction} players={publicState?.players || []} />}
+        {renderWaiting()}
+      </>
+    );
+  }
 
   return (
-    <div className="hb-stack hb-narrow">
-      <section className="hb-glass hb-panel hb-stack">
-        <div className="hb-row">
-          <div className="hb-avatar" aria-hidden="true">{(me?.name || '?').slice(0, 1).toUpperCase()}</div>
-          <div>
-            <h1 className="hb-h3">{me?.name}</h1>
-            <p className="hb-muted hb-small hb-row" style={{ gap: 7 }}>
-              <span className={`hb-dot${connected && !joining ? ' on' : ''}`} />
-              {fill(t('player.room'), { code: roomCode })}, {(connected && !joining ? t('player.online') : t('player.reconnecting')).toLowerCase()}
-            </p>
-          </div>
-        </div>
-        <div className="hb-stats">
-          <div className="hb-well"><b>{me?.score ?? 0}</b><span>{t('player.fans')}</span></div>
-          <div className="hb-well"><b>{me?.boardPosition ?? 0}</b><span>{t('player.stop')}</span></div>
-          <div className="hb-well"><b>{hype}/{hypeMax}</b><span>{t('player.hype')}</span></div>
-        </div>
-        {(bSide || streak > 0 || badges.length > 0 || nextIsBackstage) && (
-          <div className="hb-row">
-            {bSide && <span className="hb-chip lit">{t('player.bside')}</span>}
-            {!bSide && streak > 0 && <span className="hb-chip">{fill(t('player.streak'), { n: streak })}</span>}
-            {badges.map((b) => <span key={b} className="hb-chip">{b}</span>)}
-            {nextIsBackstage && <span className="hb-chip lit">{t('player.oneHitAway')}</span>}
-          </div>
-        )}
-        <ErrorNote error={lastError} />
-      </section>
-
-      {myBackstage && (
-        <BackstageCard
-          key={`${myBackstage.cardType}-${myBackstage.position}`}
-          cardType={myBackstage.cardType}
-          ownerId={myBackstage.playerId}
-          ownerName={me?.name || ''}
-          position={myBackstage.position}
-          players={publicState?.players || []}
-          busy={acting}
-          onContinue={(targetPlayerId) => act('gm:reaction_use', { sourcePlayerId: myBackstage.playerId, cardType: myBackstage.cardType, targetPlayerId: targetPlayerId || null })}
-        />
-      )}
-
-      {myCityDecision && (
-        <section className="hb-glass hb-panel hb-stack">
-          <div className="hb-tight"><h2 className="hb-h2">{t('player.cityTitle')}</h2><p className="hb-muted">{t('player.cityHint')}</p></div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            <button className="hb-btn tall" disabled={acting || hype >= hypeMax} onClick={() => decideCity('teaser')}>
-              {t('player.teaser')}<small>{hype >= hypeMax ? t('player.hypeFull') : t('player.teaserDesc')}</small>
-            </button>
-            <button className="hb-btn tall" disabled={acting || hype === 0} onClick={() => decideCity('release')}>
-              {t('player.release')}<small>{hype === 0 ? t('player.hypeNeeded') : fill(t('player.fansGain'), { points: publicState?.hype?.rewards?.[hype] ?? 0 })}</small>
-            </button>
-          </div>
-          <button className="hb-btn block" disabled={acting} onClick={() => decideCity('skip')}>{t('player.skip')}</button>
-        </section>
-      )}
-
-      {publicState?.lastReaction && <ReactionResult event={publicState.lastReaction} players={publicState.players} />}
-
-      {(round || !(myBackstage || myCityDecision)) && <section className="hb-glass hb-panel hb-stack">
-        {(!round || (!isBetting && !q)) && (
-          <div className="hb-stack hb-center hb-waiting">
-            <Vinyl />
-            <h2 className="hb-h2">{t('player.ready')}</h2>
-            <p className="hb-muted">{t('player.wait')}</p>
-          </div>
-        )}
-
-        {isBetting && (
-          <>
-            <div className="hb-tight">
-              <p className="hb-muted">{fill(t('player.round'), { n: round?.roundNumber ?? '' })}</p>
-              <h2 className="hb-h2">{t('player.bettingTitle')}</h2>
-              <p className="hb-muted">{t('player.bettingDesc')}</p>
-            </div>
-            {!decidedBet && !frozen && <button className="hb-btn primary block" disabled={!canBet} onClick={() => setShowBetModal(true)}>{t('player.bet')}</button>}
-            <p role="status">
-              {frozen ? t('player.blocked')
-                : betSending ? t('player.betSending')
-                  : !decidedBet ? <span className="hb-muted">{t('player.betWaiting')}</span>
-                    : Number(decidedBet.tokenValue) === 0 ? t('player.betConfirmedNo')
-                      : <b className="hb-ok">{fill(t('player.betConfirmed'), { n: decidedBet.tokenValue })}</b>}
-            </p>
-          </>
-        )}
-
-        {round && !isBetting && q && (
-          <>
-            <div className="hb-tight">
-              <p className="hb-muted">{fill(t('player.round'), { n: round.roundNumber ?? '' })}, {fill(t('player.points'), { n: q.points ?? 1 })}</p>
-              <h2 className="hb-h2">{q.text}</h2>
-            </div>
-            {options.length > 0 ? (
-              <div className="hb-options">
-                {options.map((opt) => {
-                  const isPicked = picked === opt.id;
-                  const state = !isPicked ? (canAnswer ? '' : ' dim') : missedMine ? ' wrong' : iWon ? ' right' : ' picked';
-                  return (
-                    <button key={opt.id} className={`hb-option${state}`} disabled={!canAnswer} onClick={() => onAnswer(opt.id)}>
-                      <span className="letter">{opt.id}</span>{opt.text}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : <p className="hb-well">{t('player.noQuestion')}</p>}
-            <p role="status" style={{ minHeight: 24, fontWeight: 600 }}>
-              {frozen && !roundResolved && t('player.blocked')}
-              {missedMine && <span className="hb-bad">{t('player.wrong')}</span>}
-              {picked && !roundResolved && !missedMine && t('player.sent')}
-              {iWon && <span className="hb-ok">{fill(t('player.won'), { points: lastAnswer?.pointsAwarded ?? 0 })}</span>}
-              {someoneElseWon && fill(t('player.lost'), { player: winnerName || t('player.someone') })}
-              {roundResolved && !lastAnswer?.winnerId && t('player.noWinner')}
-            </p>
-          </>
-        )}
-      </section>}
-
-      <p className="hb-muted hb-small" style={{ textAlign: 'center' }}>
-        {t('player.rejoinHint')} <a href={`/join?code=${encodeURIComponent(roomCode)}`} style={{ color: 'var(--ink)' }}>{t('join.rejoin')}</a>
-      </p>
-
-      {showBetModal && isBetting && !decidedBet && (
-        <div className="hb-overlay">
-          <div role="dialog" aria-modal="true" aria-labelledby="bet-title" className="hb-glass hb-panel hb-dialog hb-stack">
-            <div className="hb-between">
-              <h2 id="bet-title" className="hb-h2">{t('player.bet')}</h2>
-              <button className="hb-btn" onClick={() => setShowBetModal(false)}>{t('player.close')}</button>
-            </div>
-            <p className="hb-muted">{t('player.bettingDesc')}</p>
-            <div className="hb-stats">
-              {[1, 2, 3].map((tok) => {
-                const used = !availableTokens.includes(tok);
-                return (
-                  <button key={tok} className="hb-btn" style={{ flexDirection: 'column', gap: 0, padding: 18 }} disabled={!canBet || used}
-                    onClick={async () => { await onBet(tok); setShowBetModal(false); }}>
-                    <b style={{ fontSize: 30 }}>+{tok}</b>
-                    <span>{used ? t('player.betUsed') : t('player.token')}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <button className="hb-btn block" disabled={!canBet} onClick={async () => { await onBet(0); setShowBetModal(false); }}>{t('player.betNo')}</button>
-          </div>
-        </div>
-      )}
+    <div className="hb-stack hb-narrow hb-player">
+      <header className="hb-between">
+        <h1 className="hb-h3">{me?.name}</h1>
+        <b className="hb-fans">{fill(t(me?.score === 1 ? 'player.oneFan' : 'display.winnerPoints'), { n: me?.score ?? 0 })}</b>
+      </header>
+      {(!connected || joining) && <p className="hb-error" role="status">{t('player.reconnecting')}</p>}
+      <ErrorNote error={lastError} />
+      {moment}
     </div>
   );
 }
