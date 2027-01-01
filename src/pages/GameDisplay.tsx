@@ -1,136 +1,96 @@
 import { useEffect, useRef, useState } from 'react';
 import { getSocket, joinRoom } from '../services/socket';
 import BackstageCard from '../components/BackstageCard';
+import ErrorNote from '../components/ErrorNote';
+import ReactionResult from '../components/ReactionResult';
+import Vinyl from '../components/Vinyl';
 import { useI18n } from '../i18n/useI18n';
+import { effectBadges, fill, isNextStopBackstage } from '../utils/reactionEffects';
 import { useRoomStore } from '../store/roomStore';
+import tourCitiesEn from '../data/tour-cities.en.json';
 import tourCitiesEs from '../data/tour-cities.es.json';
+import tourCitiesPl from '../data/tour-cities.pl.json';
 import tourUiEs from '../data/tour-ui.es.json';
 
+const TOUR_CITIES: Record<string, Record<string, object>> = { es: tourCitiesEs, en: tourCitiesEn, pl: tourCitiesPl };
+const CITY_BEFORE_CARD_MS = 6000;
+const TRAVEL_MS = 2600;
+const TOUR_STOPS = 21;
 const API = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
-function TourModal({ landingTile, landingCity, actName, winnerName, pendingCityDecision, decisionPlayer, hypeLevel, winnerPlayer, onClose, onCityDecision }: any) {
-  const [step, setStep] = useState<'travel'|'venue'>('travel');
+function TourModal({ landingTile, landingCity, actName, winnerName, decisionPlayer, hypeMax, onClose }: any) {
+  const { t } = useI18n();
+  const [step, setStep] = useState<'travel' | 'venue'>('travel');
   useEffect(() => {
-    const t = window.setTimeout(() => setStep('venue'), 2600);
-    return () => { window.clearTimeout(t); };
+    const timer = window.setTimeout(() => setStep('venue'), TRAVEL_MS);
+    return () => window.clearTimeout(timer);
   }, []);
 
-  const city = landingCity?.city || landingTile.cityId;
-  const country = landingCity?.country || '';
+  const city = landingCity?.city || fill(t('cards.stop'), { n: landingTile.position });
   const venue = landingCity?.venue || city;
-  const fact = landingCity?.realFact || landingCity?.story || 'Cada ciudad tiene su vibra. Toca, conquista fans y sigue el tour.';
+  const place = [landingCity?.city && venue !== city ? city : null, landingCity?.country].filter(Boolean).join(', ');
 
   return (
-    <div style={modalOverlay} className="hb-modal-overlay">
-      <div style={{...modalCard, padding:0, overflow:'hidden', border:'1px solid rgba(167,139,250,.35)'}} className="hb-modal-card">
+    <div className="hb-overlay">
+      <div role="dialog" aria-modal="true" aria-label={city} className="hb-glass hb-panel hb-dialog wide hb-stack">
         {step === 'travel' ? (
-          <div style={{position:'relative', minHeight:420, background:'radial-gradient(900px 380px at 50% 0%, rgba(124,58,237,.35), transparent 70%), linear-gradient(180deg,#0b1030 0%, #171236 100%)', padding:28, overflow:'hidden'}}>
-            <div className="hb-cloud" style={{top:40, left:'-10%'}}>☁️</div>
-            <div className="hb-cloud" style={{top:120, left:'-30%', animationDelay:'4s', fontSize:34}}>☁️</div>
-            <div className="hb-cloud" style={{top:70, left:'-50%', animationDelay:'9s', fontSize:28}}>☁️</div>
-            <div className="hb-plane">✈️</div>
-            <div style={{position:'absolute', top:72, left:40, right:40, height:2, background:'linear-gradient(90deg, rgba(255,255,255,.05), rgba(236,72,153,.7), rgba(124,58,237,.2))', borderRadius:999}} />
-            <div style={{position:'absolute', top:64, left:34, width:16, height:16, borderRadius:999, background:'#34D399', boxShadow:'0 0 18px rgba(52,211,153,.8)'}} />
-            <div style={{position:'absolute', top:64, right:34, width:18, height:18, borderRadius:999, background:'#F472B6', boxShadow:'0 0 20px rgba(244,114,182,.9)'}} />
-
-            <div style={{position:'relative', marginTop:120, textAlign:'center'}} className="hb-poster">
-              <div style={{display:'inline-flex', gap:8, alignItems:'center', padding:'8px 14px', borderRadius:999, background:'rgba(124,58,237,.22)', border:'1px solid rgba(167,139,250,.35)', fontWeight:800, fontSize:13, letterSpacing:1}}>🌍 HITBACK WORLD TOUR</div>
-              <div style={{fontSize:'clamp(34px,5vw,62px)', fontWeight:900, lineHeight:1.02, marginTop:18, textShadow:'0 0 40px rgba(168,85,247,.25)'}}>
-                {winnerName} va rumbo a
-                <div style={{color:'#F0ABFC', marginTop:8}}>{landingTile.emoji} {city}</div>
-              </div>
-              <div style={{fontSize:20, opacity:.85, marginTop:12}}>{country} {venue ? `· ${venue}` : ''}</div>
-              <div style={{marginTop:16, display:'inline-flex', gap:10, flexWrap:'wrap', justifyContent:'center'}}>
-                <span style={pill('#312E81')}>🎫 Parada {landingTile.position}/20</span>
-                {actName && <span style={pill('#4C1D95')}>🎸 {actName}</span>}
-                <span style={pill('#831843')}>🔥 Tour en vivo</span>
-              </div>
-              <div style={{marginTop:28}}>
-                <button onClick={() => setStep('venue')} style={{padding:'14px 24px', borderRadius:14, border:'1px solid #A855F7', background:'linear-gradient(135deg,#7C3AED,#EC4899)', color:'#fff', fontWeight:900, cursor:'pointer', boxShadow:'0 12px 30px rgba(124,58,237,.35)', fontSize:16}}>
-                  Aterrizar en {city} →
-                </button>
-              </div>
-            </div>
+          <div className="hb-stack hb-center hb-waiting">
+            <Vinyl playing />
+            <p className="hb-lead">{fill(t('display.travel'), { player: winnerName })}</p>
+            <h2 className="hb-h1">{city}</h2>
+            <button className="hb-btn" onClick={() => setStep('venue')}>{t('display.land')}</button>
           </div>
         ) : (
-          <div className="hb-poster" style={{background:'linear-gradient(180deg,#171236 0%, #0f132d 100%)'}}>
-            <div style={{padding:'22px 24px', background:'linear-gradient(90deg, rgba(236,72,153,.25), rgba(124,58,237,.18), rgba(14,165,233,.12))', borderBottom:'1px solid rgba(167,139,250,.2)', display:'flex', justifyContent:'space-between', gap:12, alignItems:'center', flexWrap:'wrap'}}>
-              <div style={{display:'flex', gap:10, alignItems:'center', flexWrap:'wrap'}}>
-                <span style={pill('#7C3AED')}>📍 {city}</span>
-                <span style={pill('#312E81')}>🌍 World Tour</span>
-                {actName && <span style={pill('#4C1D95')}>🎸 {actName}</span>}
-              </div>
-              {!(pendingCityDecision && pendingCityDecision.playerId === winnerPlayer?.id) && <button onClick={onClose} style={{padding:'9px 14px', borderRadius:10, border:'1px solid rgba(255,255,255,.12)', background:'rgba(255,255,255,.06)', color:'#fff', cursor:'pointer'}}>Cerrar</button>}
+          <>
+            <div className="hb-tight">
+              <p className="hb-muted">{fill(t('display.stop'), { n: landingTile.position })}{actName ? `, ${actName}` : ''}</p>
+              <h2 className="hb-h1">{venue}</h2>
+              <p className="hb-lead">{place}</p>
             </div>
-
-            <div style={{padding:24, display:'grid', gridTemplateColumns:'minmax(0,1.4fr) minmax(260px,1fr)', gap:18}} className="hb-grid">
+            <div className="hb-well">
+              <h3 className="hb-h3">{t('display.fact')}</h3>
+              <p style={{ marginTop: 6, fontSize: 20 }}>{landingCity?.realFact || landingCity?.story || t('display.factFallback')}</p>
+            </div>
+            {decisionPlayer && (
               <div>
-                <div style={{fontSize:13, letterSpacing:2, opacity:.7, fontWeight:800, color:'#F9A8D4'}}>NUEVA PARADA</div>
-                <div style={{fontSize:'clamp(34px,4.8vw,60px)', fontWeight:900, lineHeight:1.02, marginTop:10}}>
-                  {landingTile.emoji} {venue}
-                </div>
-                <div style={{fontSize:20, opacity:.86, marginTop:8}}>{country}</div>
-
-                <div style={{marginTop:18, padding:20, borderRadius:20, background:'linear-gradient(135deg,rgba(124,58,237,.18),rgba(15,21,48,.95))', border:'1px solid rgba(167,139,250,.25)', boxShadow:'0 12px 30px rgba(0,0,0,.2)'}}>
-                  <div style={{fontSize:12, letterSpacing:1.5, color:'#D8B4FE', fontWeight:800, marginBottom:8}}>🎤 DATO DEL TOUR</div>
-                  <div style={{fontSize:20, lineHeight:1.6}}>{fact}</div>
-                </div>
-
-                {pendingCityDecision && pendingCityDecision.playerId === winnerPlayer?.id && (
-                  <div style={{marginTop:18, padding:18, borderRadius:20, background:'linear-gradient(135deg,rgba(236,72,153,.12),rgba(15,21,48,.95))', border:'1px solid rgba(244,114,182,.28)'}}>
-                    <div style={{fontSize:12, letterSpacing:1.5, color:'#F9A8D4', fontWeight:800}}>💿 DECISIÓN DE HYPE</div>
-                    <div style={{fontSize:24, fontWeight:900, marginTop:8}}>¿Qué hace {decisionPlayer?.name || 'el jugador'}?</div>
-                    <div style={{opacity:.8, marginTop:6}}>Hype actual: <b style={{color:'#FDE68A'}}>{hypeLevel}/5</b> · elige desde Expo</div>
-                    <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginTop:14}} className="hb-two-col">
-                      <button onClick={() => onCityDecision?.('teaser')} style={{background:'rgba(15,21,48,.95)', border:'1px solid rgba(96,165,250,.45)', borderRadius:16, padding:16, color:'#fff', textAlign:'left', cursor:'pointer'}}>
-                        <div style={{fontSize:24, marginBottom:6}}>📣</div>
-                        <div style={{fontSize:20, fontWeight:900}}>Teaser</div>
-                        <div style={{opacity:.75, marginTop:6}}>Calienta al público y sube el hype.</div>
-                      </button>
-                      <button onClick={() => onCityDecision?.('release')} style={{background:'rgba(15,21,48,.95)', border:'1px solid rgba(245,158,11,.45)', borderRadius:16, padding:16, color:'#fff', textAlign:'left', cursor:'pointer'}}>
-                        <div style={{fontSize:24, marginBottom:6}}>💿</div>
-                        <div style={{fontSize:20, fontWeight:900}}>Lanzar disco</div>
-                        <div style={{opacity:.75, marginTop:6}}>Convierte hype en fans ahora.</div>
-                      </button>
-                    </div>
-                  </div>
-                )}
+                <h3 className="hb-h3">{fill(t('display.cityWho'), { player: decisionPlayer.name })}</h3>
+                <p className="hb-muted">{t('display.cityOptional')} {fill(t('display.hype'), { n: `${decisionPlayer.hype ?? 0}/${hypeMax}` })}.</p>
               </div>
-
-              <div style={{display:'grid', gap:14, alignContent:'start'}}>
-                <div className="hb-pulse" style={{padding:20, borderRadius:22, background:'linear-gradient(180deg,rgba(30,27,75,.95),rgba(15,21,48,.95))', border:'1px solid rgba(167,139,250,.25)', textAlign:'center'}}>
-                  <div style={{fontSize:52}} className="hb-glow">🎫</div>
-                  <div style={{fontSize:12, letterSpacing:1.5, opacity:.7, marginTop:8}}>TOUR STOP</div>
-                  <div style={{fontSize:34, fontWeight:900, marginTop:4}}>{landingTile.position} / 20</div>
-                  <div style={{opacity:.75, marginTop:6}}>{winnerName} llegó aquí</div>
-                </div>
-
-                <div style={{padding:16, borderRadius:18, background:'rgba(15,21,48,.9)', border:'1px solid rgba(124,131,255,.18)'}}>
-                  <div style={{fontSize:12, letterSpacing:1.4, opacity:.7, fontWeight:800}}>🎶 VIBE</div>
-                  <div style={{marginTop:10, display:'flex', gap:8, flexWrap:'wrap'}}>
-                    <span style={pill('#1E3A5F')}>Rock</span>
-                    <span style={pill('#3B1D5C')}>Pop</span>
-                    <span style={pill('#3F1A2F')}>World Tour</span>
-                  </div>
-                  <div style={{marginTop:14, fontSize:14, opacity:.75, lineHeight:1.6}}>La TV muestra el viaje. El GM decide en Expo. Los jugadores responden desde su celular.</div>
-                </div>
-
-                {!(pendingCityDecision && pendingCityDecision.playerId === winnerPlayer?.id) ? (
-                <button onClick={onClose} style={{padding:'14px 16px', borderRadius:14, border:'1px solid #A855F7', background:'linear-gradient(135deg,#7C3AED,#6366F1)', color:'#fff', fontWeight:900, cursor:'pointer', fontSize:15}}>
-                  Cerrar (seguir en Expo)
-                </button>
-                ) : <div style={{fontSize:13, opacity:.75}}>Elige Teaser o Lanzar disco para continuar.</div>}
-              </div>
-            </div>
-          </div>
+            )}
+            <div><button className="hb-btn" onClick={onClose}>{t('display.close')}</button></div>
+          </>
         )}
       </div>
     </div>
   );
 }
 
-export default function GameDisplay() {
+function AnswerLog({ lastAnswer, players, resolved, winnerName, answererName }: any) {
   const { t } = useI18n();
+  const answers = [...(lastAnswer.answers || [])].sort((a: any, b: any) => (a.atMs || 0) - (b.atMs || 0));
+  return (
+    <div className="hb-stack">
+      <p role="status" className={`hb-h3${resolved && winnerName ? ' hb-ok' : ''}`} style={{ fontWeight: 700 }}>
+        {!resolved ? fill(t('display.answered'), { player: answererName })
+          : winnerName ? fill(t('display.correct'), { player: winnerName, points: lastAnswer.pointsAwarded || 0 })
+            : t('player.noWinner')}
+      </p>
+      {answers.length > 0 && (
+        <ol className="hb-well hb-tight" style={{ listStyle: 'none' }} aria-label={t('display.answers')}>
+          {answers.map((a: any) => (
+            <li key={a.playerId} className="hb-between">
+              <b>{players.find((p: any) => p.id === a.playerId)?.name}</b>
+              <span className={a.isCorrect ? 'hb-ok' : 'hb-bad'}>{a.optionId} {a.isCorrect ? t('display.right') : t('display.wrong')}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+export default function GameDisplay() {
+  const { t, lang } = useI18n();
   const { connected, roomCode, publicState, lastError, lastAnswer } = useRoomStore();
   const [creating, setCreating] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -252,489 +212,231 @@ export default function GameDisplay() {
     try {
       const res = await fetch(`${API}/api/v2/game/realtime/room`, { method:'POST' });
       const data = await res.json();
-      if (!data?.success) throw new Error(data?.error || 'No se pudo crear sala');
+      if (!data?.success) throw new Error(data?.error || 'create failed');
       getSocket();
-      // Display joins as public screen; GM role is reserved for Expo controller.
+      // Display joins as public screen; GM role is reserved for the HITBACK app.
       await joinRoom({ roomCode: data.roomCode, role:'display' });
       useRoomStore.getState().setIdentity({ roomCode: data.roomCode, role:'display' });
       useRoomStore.getState().setLastAnswer(null);
       useRoomStore.getState().setError(null);
     } catch (e:any) {
-      useRoomStore.getState().setError(e.message || 'Error creando sala');
+      useRoomStore.getState().setError(e.message || 'create failed');
     } finally { setCreating(false); }
   };
 
   const isRoundResolved = !!lastAnswer?.roundResolved;
-  const answererName = players.find((p:any) => p.id === lastAnswer?.playerId)?.name || lastAnswer?.playerName || 'Jugador';
+  const answererName = players.find((p:any) => p.id === lastAnswer?.playerId)?.name || lastAnswer?.playerName || t('player.someone');
   // The winner is the first correct answer, not whoever answered last.
   const winnerPlayer = (isRoundResolved && lastAnswer?.winnerId)
     ? (players.find((p:any) => p.id === lastAnswer.winnerId) || null)
     : null;
-  const isCorrectAnswer = !!winnerPlayer;
   const winnerName = winnerPlayer?.name || null;
-  const winnerRoute: any[] = (winnerPlayer && ((publicState as any)?.worldTourRoutes?.[winnerPlayer.id] || [])) || [];
-  const winnerPos = Number((winnerPlayer as any)?.boardPosition ?? 0);
-  const effectivePos = winnerPos > 0 ? winnerPos : (isCorrectAnswer && isRoundResolved ? 1 : 0);
-  const landingTile = winnerPlayer && effectivePos > 0
-    ? (winnerRoute.find((t:any) => t.position === effectivePos) || { position: effectivePos, cityId: `stop_${effectivePos}`, emoji: '🎵', act: 'tour' })
-    : null;
-  const tourKey = (isCorrectAnswer && isRoundResolved && winnerPlayer && effectivePos > 0) ? `${winnerPlayer.id}-${effectivePos}-${publicState?.round ?? 0}` : null;
-  const pendingCityDecision = (publicState as any)?.pendingCityDecision || null;
+  const pendingCityDecision = publicState?.pendingCityDecision || null;
   const decisionPlayer = pendingCityDecision ? players.find((p:any)=>p.id===pendingCityDecision.playerId) : null;
-  const hypeRewards: number[] = ((publicState as any)?.hype?.rewards || []) as number[];
-  const hypeLevel = decisionPlayer?.hype ?? 0;
-  const pendingForWinner = !!(pendingCityDecision && winnerPlayer && pendingCityDecision.playerId === winnerPlayer.id);
-  const showTourModal = !!(isCorrectAnswer && isRoundResolved && winnerPlayer && effectivePos > 0 && tourKey && (dismissedTourKey !== tourKey || pendingForWinner));
-  if (lastAnswer) console.log('[web] render state', { correct: lastAnswer?.correct, roundResolved: lastAnswer?.roundResolved, playerId: lastAnswer?.playerId, playersCount: players.length, playerIds: players.map((p:any)=>p.id), winnerPlayer, boardPosition: winnerPlayer?.boardPosition, effectivePos, hasRoute: winnerRoute.length, landingTile, showTourModal, tourKey, dismissedTourKey });
+  const backstageCard = publicState?.backstageCard || null;
+  const isFinished = publicState?.status === 'finished' || !!lastAnswer?.gameOver;
+  // pendingCityDecision also covers a TV that reloads and has no lastAnswer.
+  const landedPlayer = decisionPlayer || winnerPlayer;
+  const landedPos = Number(pendingCityDecision?.position ?? landedPlayer?.boardPosition ?? 0);
+  const landedRoute: any[] = (landedPlayer && (publicState as any)?.worldTourRoutes?.[landedPlayer.id]) || [];
+  const modalTile = landedPlayer && landedPos > 0
+    ? (landedRoute.find((tile:any) => tile.position === landedPos) || { position: landedPos, cityId: `stop_${landedPos}`, emoji: '🎵', act: 'tour' })
+    : null;
+  const tourKey = modalTile ? `${landedPlayer.id}-${landedPos}-${publicState?.round ?? 0}` : null;
+  const showTourModal = !!modalTile && dismissedTourKey !== tourKey && !isFinished;
+  const waitingBackstage = !!backstageCard && showTourModal;
+
+  // Nobody has to touch the TV: the city gives way to the backstage card by itself.
+  useEffect(() => {
+    if (!waitingBackstage) return;
+    const timer = window.setTimeout(() => setDismissedTourKey(tourKey), CITY_BEFORE_CARD_MS);
+    return () => window.clearTimeout(timer);
+  }, [waitingBackstage, tourKey]);
 
   const getCity = (cityId?: string) => {
     if (!cityId) return null;
-    const c = (tourCitiesEs as any)[cityId] || {};
+    const c = TOUR_CITIES[lang][cityId] || {};
     return { id: cityId, ...c };
   };
-  const landingCity = getCity(landingTile?.cityId);
-  const actName = landingTile?.act ? ((tourUiEs as any)?.tour?.acts?.[landingTile.act]?.name || landingTile.act) : null;
-  const isFinished = publicState?.status === 'finished' || !!lastAnswer?.gameOver;
   const isBetting = (round as any)?.status === 'betting';
   const bets = ((round as any)?.bets || {}) as Record<string, { tokenValue: number }>;
   const betDecisions = players.filter((p:any) => bets[p.id] !== undefined).length;
   const rankedPlayers = [...players].sort((a:any,b:any)=>(b.score ?? 0) - (a.score ?? 0));
   const gameWinner = rankedPlayers[0] || null;
 
-  // Fallback: show city/hype modal from server pendingCityDecision (more reliable than lastAnswer)
-  const pendingRoute: any[] = (decisionPlayer && ((publicState as any)?.worldTourRoutes?.[decisionPlayer.id] || [])) || [];
-  const pendingPos = Number(pendingCityDecision?.position ?? 0);
-  const pendingLandingTile = (pendingCityDecision && pendingPos > 0)
-    ? (pendingRoute.find((t:any)=>t.position===pendingPos) || { position: pendingPos, cityId: `stop_${pendingPos}`, emoji:'🎵', act:'tour' })
-    : null;
-  const pendingLandingCity = getCity(pendingLandingTile?.cityId);
-  const pendingActName = pendingLandingTile?.act ? ((tourUiEs as any)?.tour?.acts?.[pendingLandingTile.act]?.name || pendingLandingTile.act) : null;
-  const showPendingCityModal = !!(pendingCityDecision && pendingLandingTile && !isFinished);
+  const joinUrl = `${window.location.origin}/join?code=${encodeURIComponent(roomCode || '')}`;
+  const inRoom = players.filter((p: any) => p.connected).length;
+  const started = publicState?.status === 'playing';
+  const answerLog = lastAnswer && (
+    <AnswerLog lastAnswer={lastAnswer} players={players} resolved={isRoundResolved} winnerName={winnerName} answererName={answererName} />
+  );
 
   return (
-    <div style={page} className="hb-page">
+    <div className="hb-stack">
       <audio ref={audioRef} preload="auto" playsInline />
-      <div style={topBar} className="hb-topbar">
-        <div style={{display:'flex', alignItems:'center', gap:12}}>
-          <div style={{width:44,height:44,borderRadius:14,background:'linear-gradient(135deg,#A855F7,#EC4899)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:22}}>🎵</div>
-          <div>
-            <div style={brand}>HITBACK <span style={{color:'#E879F9'}}>World Tour</span></div>
-            <div style={{opacity:.7, fontSize:13}}>La TV muestra el show · el GM controla · los jugadores responden</div>
-          </div>
-        </div>
-        <div style={{display:'flex', gap:10, alignItems:'center', flexWrap:'wrap'}}>
-          <div style={pill(connected ? '#1f6f4a' : '#3a3a3a')}>{connected ? '🟢 Conectado' : '⚪ Desconectado'}</div>
-          {roomCode && <div style={pill('#2D2A5A')}>Sala {roomCode}</div>}
-        </div>
-      </div>
-
-      {roomCode && !publicState?.currentRound && publicState?.status !== 'playing' && (
-        <div style={{...card, marginBottom:12, display:'flex', gap:14, alignItems:'center', flexWrap:'wrap', padding:14}}>
-          <img alt="QR para unirse" src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(`${window.location.origin}/join?code=${roomCode}`)}`} style={{width:120, height:120, borderRadius:12, background:'#fff', padding:6}} />
-          <div style={{flex:'1 1 240px'}}>
-            <div style={{fontSize:13, opacity:.75}}>Escanea para entrar</div>
-            <div style={{fontSize:34, fontWeight:900, margin:'4px 0'}}>Sala {roomCode}</div>
-            <div style={{fontSize:12, wordBreak:'break-all', opacity:.75}}>{`${window.location.origin}/join?code=${roomCode}`}</div>
-          </div>
-        </div>
-      )}
-
-      {(publicState as any)?.backstageCard && (
-        <div style={{marginBottom:14}}>
-          <BackstageCard
-            cardType={String((publicState as any).backstageCard.cardType || '')}
-            ownerId={(publicState as any).backstageCard.playerId}
-            ownerName={players.find((p:any)=>p.id===(publicState as any).backstageCard.playerId)?.name || (publicState as any).backstageCard.playerId}
-            position={(publicState as any).backstageCard.position}
-            players={players.map((p:any)=>({id:p.id,name:p.name}))}
-            canAct={true}
-            onUse={(cardType, targetPlayerId) => {
-              const bc = (publicState as any).backstageCard;
-              if (!bc) return;
-              getSocket().emit('gm:reaction_use', { sourcePlayerId: bc.playerId, cardType, targetPlayerId: targetPlayerId || null }, (ack:any) => {
-                if (!ack?.success) console.warn('reaction use failed', ack);
-              });
-            }}
-            onDiscard={() => {
-              const bc = (publicState as any).backstageCard;
-              if (!bc) return;
-              getSocket().emit('gm:backstage_discard', { playerId: bc.playerId }, (ack:any) => {
-                if (!ack?.success) console.warn('discard failed', ack);
-              });
-            }}
-          />
-        </div>
-      )}
 
       {!roomCode ? (
-        <div style={{...card, textAlign:'center', padding:48}}>
-          <h2 style={{margin:'0 0 10px', fontSize:42}}>{t('display.createRoom')}</h2>
-          <p style={{opacity:.75, marginBottom:24, fontSize:18}}>{t('display.createRoomDesc')}</p>
-          <button style={btnPrimary} onClick={createRoom} disabled={creating}>{creating?t('display.creating'):t('display.createBtn')}</button>
-        </div>
-      ) : (
-        <>
-          {!publicState?.sessionId && (
-            <div style={{...card, textAlign:'center', padding:'36px 24px', marginBottom:16, backgroundImage:'linear-gradient(180deg, rgba(10,10,30,.35), rgba(10,10,30,.85)), url(https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=1600&q=80)', backgroundSize:'cover', backgroundPosition:'center'}}>
-              <div style={{opacity:.8, fontSize:16, marginBottom:8, letterSpacing:2}}>{t('display.lobbyCode')}</div>
-              <div style={{fontSize:'clamp(64px, 12vw, 160px)', fontWeight:900, letterSpacing:10, lineHeight:1, color:'#F8FAFC', textShadow:'0 8px 30px rgba(0,0,0,.45)'}}>{roomCode}</div>
-              <div style={{marginTop:18, fontSize:22, opacity:.9}}>{t('display.lobbyHint')}</div>
-              <div style={{marginTop:16, opacity:.65, fontSize:14}}>{t('display.lobbyConnect')}</div>
-              <div style={{marginTop:14, fontSize:16, color:'#C7D2FE', fontWeight:700}}>
-                {players.length > 0 ? `Jugadores en sala: ${players.filter((p:any)=>p.connected).length}/${players.length} conectados` : 'Esperando que los jugadores entren a la sala...'}
-              </div>
-            </div>
-          )}
-
-          {publicState?.sessionId && (
-            <div style={{...card, padding:0, marginBottom:16, overflow:'hidden', backgroundImage:'linear-gradient(90deg, rgba(10,10,30,.78), rgba(10,10,30,.25)), url(https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1600&q=80)', backgroundSize:'cover', backgroundPosition:'center'}}>
-              <div style={{padding:'16px 20px', display:'flex', justifyContent:'space-between', alignItems:'end', gap:12, flexWrap:'wrap'}}>
-                <div>
-                  <div style={{fontSize:13, letterSpacing:2, opacity:.75, fontWeight:800}}>🌍 WORLD TOUR</div>
-                  <div style={{fontSize:'clamp(22px,3.2vw,36px)', fontWeight:900, marginTop:4}}>{t('display.tourReady')}</div>
-                  <div style={{opacity:.8, marginTop:6, fontSize:16}}>Ronda {publicState?.round ?? 0} · {publicState?.status === 'playing' ? 'En juego' : 'Preparando tour'}</div>
-                </div>
-                <div style={pill('#1E1B4B')}>Sala {roomCode}</div>
-              </div>
-            </div>
-          )}
-
-          <div style={grid} className="hb-grid">
-            <div style={{...card, minHeight:0, border:'1px solid rgba(167,139,250,.22)'}}>
-              <div style={{display:'flex', justifyContent:'space-between', gap:12, alignItems:'center', flexWrap:'wrap', marginBottom:10}}>
-                <div style={{display:'flex', alignItems:'center', gap:12}}>
-                  <div style={{width:44,height:44,borderRadius:14,background:'linear-gradient(135deg,#6366F1,#A855F7)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:22}}>🎶</div>
-                  <div>
-                    <div style={label}>{t('display.liveRound')}</div>
-                    <div style={{fontSize:22, fontWeight:900}}>{publicState?.round ?? 0} <span style={{opacity:.5, fontWeight:700}}>· {publicState?.status || 'lobby'}</span></div>
-                  </div>
-                </div>
-                <div style={{display:'flex', gap:10, alignItems:'center'}}>
-                  {audioUnlocked ? <div style={pill('#14532D')}>🔊 Sonido listo</div> : <div style={pill('#78350F')}>🔇 Sonido pendiente</div>}
-                </div>
-              </div>
-
-              {question ? (
-                <>
-                  <div style={label}>Pregunta</div>
-                  <div style={{fontSize:'clamp(24px,3.6vw,44px)', fontWeight:900, lineHeight:1.1, margin:'6px 0 8px'}}>{question.text || question.type}</div>
-                  <div style={{opacity:.75, marginBottom:12, fontSize:15}}>{question.icon || '🎵'} {question.type} · {question.points || 1} punto</div>
-
-                  <div style={{display:'flex', gap:12, alignItems:'center', marginBottom:22, flexWrap:'wrap'}}>
-                    <div style={{...pill(isPlaying ? '#7C2D12' : '#1E293B'), fontSize:16, padding:'8px 12px'}}>
-                      {isPlaying ? '🔊 Reproduciendo audio...' : (audioUrl ? '🎵 Audio listo' : 'Sin audio')}
-                    </div>
-                     {audioUrl && audioUnlocked && !isPlaying && (
-                      <button style={{...btnPrimary, background:'#334155', borderColor:'#334155'}} onClick={() => { const a=audioRef.current; if(a){a.currentTime=0; a.play().catch(()=>{});} }}>Reproducir</button>
-                    )}
-                  </div>
-
-                  {options.length > 0 ? (
-                    <div style={{display:'grid', gap:14}}>
-                      {options.map((opt:any) => {
-                        const isWinner = !!lastAnswer?.roundResolved && !!lastAnswer?.correct && lastAnswer?.optionId === opt.id;
-                        const isWrongPick = isRoundResolved && lastAnswer?.correct === false && lastAnswer?.optionId === opt.id;
-                        return (
-                          <div key={opt.id} style={optionCard(isWinner, isWrongPick)}>
-                            <span style={optionLetter(isWinner, isWrongPick)}>{opt.id}</span>
-                            <span style={{fontSize:'clamp(18px,2.2vw,28px)'}}>{opt.text}</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div style={manualBox}>Esta pregunta no tiene opciones automáticas.</div>
-                  )}
-
-                  {lastAnswer && (
-                    <div style={{marginTop:18, display:'grid', gap:10}}>
-                      <div style={resultBanner(!isRoundResolved || isCorrectAnswer)}>
-                        {!isRoundResolved
-                          ? <>📨 <b>{answererName}</b> {t('display.answered')}</>
-                          : winnerPlayer
-                            ? <>✅ <b>{winnerName}</b> {t('display.correct')} +{lastAnswer.pointsAwarded || 0}</>
-                            : <>❌ {t('player.noWinner')}</>}
-                      </div>
-                      {(lastAnswer.answers || []).length > 0 && (
-                        <div style={{background:'#0F1530', border:'1px solid #2A335A', borderRadius:14, padding:14}}>
-                          <div style={label}>{t('display.answers')}</div>
-                          <div style={{display:'grid', gap:8, marginTop:10}}>
-                            {[...(lastAnswer.answers || [])].sort((a:any,b:any)=>(a.atMs||0)-(b.atMs||0)).map((a:any, idx:number) => {
-                              const p = players.find((pl:any)=>pl.id===a.playerId);
-                              return (
-                                <div key={`${a.playerId}-${idx}`} style={{display:'flex', justifyContent:'space-between', gap:10, alignItems:'center', padding:'10px 12px', borderRadius:10, background: a.isCorrect ? 'rgba(16,185,129,.12)' : 'rgba(239,68,68,.10)', border:`1px solid ${a.isCorrect ? '#34D39955' : '#F8717155'}`}}>
-                                  <div style={{fontWeight:800}}>#{idx+1} {p?.name || a.playerId}</div>
-                                  <div style={{opacity:.9}}>{a.isCorrect ? '✅ Correcta' : '❌ Incorrecta'} · opción {a.optionId}{idx===0 ? ' · primero' : ''}</div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {pendingCityDecision && (
-                    <div style={{marginTop:18, padding:20, borderRadius:18, background:'linear-gradient(180deg,#2a1a4a,#151b31)', border:'1px solid #8B5CF6'}}>
-                      <div style={label}>💿 Decisión de ciudad (Hype)</div>
-                      <div style={{fontSize:22, fontWeight:900, marginTop:6}}>{decisionPlayer?.name || 'Jugador'} llegó a una ciudad</div>
-                      <div style={{opacity:.8, marginTop:6, fontSize:16}}>Hype actual: <b>{hypeLevel}</b> / 5 · Elige aquí o en Expo</div>
-                      <div className="hb-two-col" style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginTop:16}}>
-                        <button onClick={() => { const d=(publicState as any)?.pendingCityDecision; if(!d) return; getSocket().emit('gm:city_decision',{playerId:d.playerId, position:d.position, choice:'teaser'},()=>{}); }} style={{background:'#0F1530', border:'1px solid #60A5FA', borderRadius:14, padding:16, color:'#fff', textAlign:'left', cursor:'pointer'}}>
-                          <div style={{fontSize:20, fontWeight:900}}>📣 Teaser</div>
-                          <div style={{opacity:.8, marginTop:6}}>Sube hype para un lanzamiento más grande.</div>
-                        </button>
-                        <button onClick={() => { const d=(publicState as any)?.pendingCityDecision; if(!d) return; getSocket().emit('gm:city_decision',{playerId:d.playerId, position:d.position, choice:'release'},()=>{}); }} style={{background:'#0F1530', border:'1px solid #F59E0B', borderRadius:14, padding:16, color:'#fff', textAlign:'left', cursor:'pointer'}}>
-                          <div style={{fontSize:20, fontWeight:900}}>💿 Lanzar disco</div>
-                          <div style={{opacity:.8, marginTop:6}}>Convierte hype en fans ahora.</div>
-                          {hypeRewards.length > 0 && <div style={{marginTop:8, fontSize:13, opacity:.8}}>Recompensas: {hypeRewards.map((r,i)=>`H${i+1}=${r}`).join(' · ')}</div>}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div style={{padding:'30px 10px'}}>
-                  {lastAnswer ? (
-                    <div style={{marginBottom:20}}>
-                      <div style={resultBanner(!isRoundResolved || isCorrectAnswer)}>
-                        {!isRoundResolved
-                          ? <>📨 <b>{answererName}</b> {t('display.answered')}</>
-                          : winnerPlayer
-                            ? <>✅ <b>{winnerName}</b> {t('display.correct')} +{lastAnswer.pointsAwarded || 0}</>
-                            : <>❌ {t('player.noWinner')}</>}
-                      </div>
-                      {(lastAnswer.answers || []).length > 0 && (
-                        <div style={{background:'#0F1530', border:'1px solid #2A335A', borderRadius:14, padding:14, marginTop:10}}>
-                          <div style={label}>{t('display.answers')}</div>
-                          <div style={{display:'grid', gap:8, marginTop:10}}>
-                            {[...(lastAnswer.answers || [])].sort((a:any,b:any)=>(a.atMs||0)-(b.atMs||0)).map((a:any, idx:number) => {
-                              const p = players.find((pl:any)=>pl.id===a.playerId);
-                              return (
-                                <div key={`${a.playerId}-${idx}`} style={{display:'flex', justifyContent:'space-between', gap:10, alignItems:'center', padding:'10px 12px', borderRadius:10, background: a.isCorrect ? 'rgba(16,185,129,.12)' : 'rgba(239,68,68,.10)', border:`1px solid ${a.isCorrect ? '#34D39955' : '#F8717155'}`}}>
-                                  <div style={{fontWeight:800}}>#{idx+1} {p?.name || a.playerId}</div>
-                                  <div style={{opacity:.9}}>{a.isCorrect ? '✅ Correcta' : '❌ Incorrecta'} · opción {a.optionId}{idx===0 ? ' · primero' : ''}</div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  ) : null}
-
-                  {isBetting ? (
-                    <div style={{padding:'8px 4px'}}>
-                      <div style={{textAlign:'center', marginBottom:18}}>
-                        <div style={{fontSize:56, marginBottom:8}}>🎰</div>
-                        <div style={{fontSize:30, fontWeight:900, marginBottom:6}}>{t('display.bettingTitle')}</div>
-                        <div style={{opacity:.75, fontSize:15}}>{t('display.bettingWaiting')}</div>
-                        <div style={{marginTop:10, display:'inline-block', ...pill('#1E1B4B')}}>{t('display.bettingReady')}: {betDecisions}/{players.length}</div>
-                      </div>
-                      <div style={{display:'grid', gap:10}}>
-                        {players.map((p:any) => {
-                          const b = bets[p.id];
-                          const decided = b !== undefined;
-                          const labelTxt = !decided
-                            ? t('display.bettingThinking')
-                            : (Number(b.tokenValue) === 0 ? t('display.betNo') : `${t('display.betToken')} +${b.tokenValue}`);
-                          return (
-                            <div key={p.id} style={{display:'flex', justifyContent:'space-between', gap:12, alignItems:'center', padding:'12px 14px', borderRadius:14, background: decided ? 'rgba(99,102,241,.14)' : 'rgba(255,255,255,.04)', border:`1px solid ${decided ? '#6366F1' : '#2A335A'}`}}>
-                              <div style={{fontWeight:800, fontSize:18}}>{p.name}</div>
-                              <div style={{fontWeight:900, color: !decided ? '#94A3B8' : (Number(b.tokenValue) === 0 ? '#CBD5E1' : '#86EFAC')}}>{labelTxt}</div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ) : (
-                    <div style={{textAlign:'center', padding:'18px 8px'}}>
-                      <div style={{fontSize:64, marginBottom:10, filter:'drop-shadow(0 0 18px rgba(168,85,247,.35))'}}>{pendingCityDecision ? '🔥💿' : isFinished ? '🏆' : '🎸⚡🎤'}</div>
-                      <div style={{fontSize:30, fontWeight:900, marginBottom:6, letterSpacing:.5}}>
-                        {pendingCityDecision ? 'Momento de decidir' : isFinished ? 'Fin del show' : (publicState?.status === 'playing' ? t('display.nextTrack') : t('display.waitingShow'))}
-                      </div>
-                      <div style={{opacity:.7, fontSize:15}}>
-                        {pendingCityDecision ? 'Teaser o Lanzar disco — el GM decide.' : isFinished ? 'Mira el resultado final.' : (publicState?.status === 'playing' ? t('display.gmNext') : t('display.waitingGm'))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            <div style={card}>
-              <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16}}>
-                <h2 style={{margin:0, fontSize:30}}>Jugadores</h2>
-                <div style={{opacity:.65, fontSize:14}}>{players.length}</div>
-              </div>
-              {players.length === 0 ? <div style={{opacity:.7, fontSize:18}}>{t('display.noPlayers')}</div> : (
-                <div style={{display:'grid', gap:12}}>
-                  {players.map((p:any, idx:number)=> {
-                    const pos = Number(p.boardPosition ?? 0);
-                    const pct = Math.min(100, (pos / 20) * 100);
-                    const streak = p?.effects?.lossStreak ?? 0;
-                    const bSide = !!p?.effects?.bSideActive;
-                    const frozen = !!p?.effects?.isFrozen;
-                    const badges: string[] = [];
-                    if (bSide) badges.push('🅱️ B-SIDE ACTIVO');
-                    else if (streak > 0) badges.push(`❌ Racha fallos: ${streak}/2`);
-                    if (frozen) badges.push('🧊 Congelado');
-                    if (p?.effects?.stopBlastActive) badges.push('🛑 Stop Blast');
-                    if (p?.effects?.duelActive) badges.push('⚔️ Duelo');
-                    return (
-                    <div key={p.id} style={{...playerRow(idx === 0), border: bSide ? '1px solid rgba(239,68,68,.5)' : (idx===0 ? '1px solid #F59E0B66' : '1px solid #2A335A'), boxShadow: bSide ? '0 0 24px rgba(239,68,68,.12)' : undefined}}>
-                      <div style={{display:'flex', alignItems:'center', gap:14, flex:1}}>
-                        <div style={{...avatar, background: bSide ? 'linear-gradient(135deg,#EF4444,#F59E0B)' : 'linear-gradient(135deg,#7C3AED,#EC4899)'}}>{(p.name || '?').slice(0,1).toUpperCase()}</div>
-                        <div style={{flex:1}}>
-                          <div style={{fontWeight:900, fontSize:24, display:'flex', alignItems:'center', gap:8, flexWrap:'wrap'}}>
-                            <span>{p.name}</span>
-                            {bSide && <span style={miniPill('#991B1B')}>B-SIDE</span>}
-                          </div>
-                          <div style={{fontSize:13, opacity:.65, marginBottom:8}}>{p.connected ? '🟢 listo' : '⚪ sin conexión'} · Parada {pos}/20 · 💿 Hype {p.hype ?? 0}</div>
-                          {badges.length > 0 && <div style={{display:'flex', gap:6, flexWrap:'wrap', marginBottom:8}}>{badges.map((b)=><span key={b} style={miniPill('#2A1A4A')}>{b}</span>)}</div>}
-                          <div style={{height:8, background:'rgba(255,255,255,.08)', borderRadius:999, overflow:'hidden'}}>
-                            <div style={{width:`${pct}%`, height:'100%', background: bSide ? 'linear-gradient(90deg,#EF4444,#F59E0B)' : 'linear-gradient(90deg,#7C3AED,#E879F9)', borderRadius:999}} />
-                          </div>
-                        </div>
-                      </div>
-                      <div style={{fontSize:42, fontWeight:900, color: bSide ? '#FCA5A5' : '#FDE68A', marginLeft:12}}>{p.score ?? 0}</div>
-                    </div>
-                  );})}
-                </div>
-              )}
-
-
-            </div>
+        <section className="hb-glass hb-panel hb-stack hb-center hb-waiting" style={{ padding: '40px 24px' }}>
+          <Vinyl />
+          <h1 className="hb-h1">{t('display.createTitle')}</h1>
+          <p className="hb-lead">{t('display.createDesc')}</p>
+          <button className="hb-btn primary" onClick={createRoom} disabled={creating}>{creating ? t('display.creating') : t('display.createBtn')}</button>
+        </section>
+      ) : !started && !isFinished ? (
+        <section className="hb-glass hb-panel hb-lobby">
+          <div className="hb-stack">
+            <p className="hb-lead">{t('display.code')}</p>
+            <h1 className="hb-code">{roomCode}</h1>
+            <p className="hb-lead">{t('display.lobbyHint')}</p>
+            <p className="hb-muted">{players.length > 0 ? fill(t('display.inRoom'), { n: inRoom, total: players.length }) : t('display.waitingPlayers')}</p>
           </div>
-        </>
+          <div className="hb-tight hb-center">
+            <img className="hb-qr" alt={t('display.qrAlt')} src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(joinUrl)}`} />
+            <p className="hb-muted">{t('display.scan')}</p>
+          </div>
+        </section>
+      ) : (
+        <div className="hb-between" style={{ padding: '0 6px' }}>
+          <h1 className="hb-h2">{fill(t('display.round'), { n: publicState?.round ?? 0 })}</h1>
+          <div className="hb-row hb-muted">
+            <span className={`hb-dot${connected ? ' on' : ''}`} role="img" aria-label={connected ? t('display.connected') : t('display.disconnected')} />
+            {fill(t('display.roomLabel'), { code: roomCode })}
+          </div>
+        </div>
       )}
 
-      {(publicState as any)?.backstageCard && !isFinished && (
-        <div style={modalOverlay} className="hb-modal-overlay">
-          <div style={{...modalCard, maxWidth:900}} className="hb-modal-card">
-            <div style={{marginBottom:12, display:'flex', justifyContent:'space-between', gap:10, alignItems:'center'}}>
-              <div style={{fontSize:13, letterSpacing:1.5, color:'#FCD34D', fontWeight:800}}>🎸 BACKSTAGE MOMENT</div>
-              <div style={{fontSize:12, opacity:.7}}>Resuelve para continuar</div>
-            </div>
+      {publicState?.lastReaction && <ReactionResult event={publicState.lastReaction} players={publicState.players} />}
+
+      {roomCode && publicState?.sessionId && (
+        <div className="hb-board">
+          <section className="hb-glass hb-panel hb-stack">
+            {question ? (
+              <>
+                <div className="hb-between" style={{ alignItems: 'flex-start' }}>
+                  <h2 className="hb-question">{question.text}</h2>
+                  {isPlaying && <span className="hb-chip lit">{t('display.listening')}</span>}
+                </div>
+                {audioUrl && audioUnlocked && !isPlaying && (
+                  <div><button className="hb-btn" onClick={() => { const a = audioRef.current; if (a) { a.currentTime = 0; a.play().catch(() => {}); } }}>{t('display.listenAgain')}</button></div>
+                )}
+                {options.length > 0 ? (
+                  <div className="hb-options">
+                    {options.map((opt: any) => {
+                      const picked = isRoundResolved && lastAnswer?.optionId === opt.id;
+                      const state = picked ? (lastAnswer?.correct ? ' right' : ' wrong') : '';
+                      return <div key={opt.id} className={`hb-option${state}`} style={{ fontSize: 'clamp(18px,2vw,27px)' }}><span className="letter">{opt.id}</span>{opt.text}</div>;
+                    })}
+                  </div>
+                ) : <p className="hb-well">{t('display.openQuestion')}</p>}
+                {answerLog}
+              </>
+            ) : isBetting ? (
+              <>
+                <div className="hb-between">
+                  <div><h2 className="hb-h2">{t('display.bettingTitle')}</h2><p className="hb-muted">{t('display.bettingDesc')}</p></div>
+                  <span className="hb-chip">{fill(t('display.bettingReady'), { n: betDecisions, total: players.length })}</span>
+                </div>
+                <div className="hb-tight">
+                  {players.map((p: any) => {
+                    const bet = bets[p.id];
+                    const text = bet === undefined ? t('display.bettingThinking')
+                      : Number(bet.tokenValue) === 0 ? t('display.betNo') : fill(t('display.betToken'), { n: bet.tokenValue });
+                    return <div key={p.id} className="hb-well hb-between" style={{ fontSize: 19 }}><b>{p.name}</b><span className={bet === undefined ? 'hb-muted' : ''}>{text}</span></div>;
+                  })}
+                </div>
+              </>
+            ) : (
+              <>
+                {answerLog}
+                <div className="hb-stack hb-center hb-waiting">
+                  {!answerLog && <Vinyl />}
+                  <h2 className="hb-h2">{started ? t('display.nextTrack') : t('display.waitingShow')}</h2>
+                  <p className="hb-muted">{started ? t('display.nextTrackDesc') : t('display.waitingShowDesc')}</p>
+                </div>
+              </>
+            )}
+          </section>
+
+          <section className="hb-glass hb-panel hb-stack">
+            <h2 className="hb-h3">{t('display.players')}</h2>
+            {rankedPlayers.map((p: any, index: number) => {
+              const pos = Number(p.boardPosition ?? 0);
+              const streak = p?.effects?.lossStreak ?? 0;
+              const badges: string[] = [];
+              if (p?.effects?.bSideActive) badges.push(t('player.bside'));
+              else if (streak > 0) badges.push(fill(t('player.streak'), { n: streak }));
+              badges.push(...effectBadges(t, p.effects, players));
+              if (isNextStopBackstage(pos, publicState?.config?.backstageInterval)) badges.push(t('player.oneHitAway'));
+              const leads = index === 0 && (p.score ?? 0) > 0;
+              return (
+                <div key={p.id} className="hb-tight">
+                  <div className="hb-between">
+                    <div className="hb-row" style={{ flexWrap: 'nowrap', minWidth: 0 }}>
+                      <div className="hb-avatar" aria-hidden="true">{(p.name || '?').slice(0, 1).toUpperCase()}</div>
+                      <div>
+                        <b style={{ fontSize: 20 }}>{p.name}</b>
+                        <p className="hb-muted hb-small">{fill(t('display.stop'), { n: pos })}, {fill(t('display.hype'), { n: p.hype ?? 0 }).toLowerCase()}{p.connected ? '' : `, ${t('display.away').toLowerCase()}`}</p>
+                      </div>
+                    </div>
+                    <b style={{ fontSize: 36, lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: leads ? 'var(--lamp)' : undefined }}>{p.score ?? 0}</b>
+                  </div>
+                  <div className="hb-track"><span className={leads ? 'lead' : ''} style={{ width: `${Math.min(100, (pos / TOUR_STOPS) * 100)}%` }} /></div>
+                  {badges.length > 0 && <div className="hb-row" style={{ gap: 6 }}>{badges.map((b) => <span key={b} className="hb-chip">{b}</span>)}</div>}
+                </div>
+              );
+            })}
+          </section>
+        </div>
+      )}
+
+      {showTourModal && modalTile && (
+        <TourModal
+          key={tourKey}
+          landingTile={modalTile}
+          landingCity={getCity(modalTile.cityId)}
+          actName={modalTile.act ? ((tourUiEs as any)?.tour?.acts?.[modalTile.act]?.name || null) : null}
+          winnerName={landedPlayer?.name}
+          decisionPlayer={decisionPlayer}
+          hypeMax={publicState?.hype?.max ?? 0}
+          onClose={() => setDismissedTourKey(tourKey)}
+        />
+      )}
+
+      {backstageCard && !showTourModal && !isFinished && (
+        <div className="hb-overlay">
+          <div className="hb-dialog wide" style={{ overflow: 'visible' }}>
             <BackstageCard
-              cardType={String((publicState as any).backstageCard.cardType || '')}
-              ownerId={(publicState as any).backstageCard.playerId}
-              ownerName={players.find((p:any)=>p.id===(publicState as any).backstageCard.playerId)?.name || (publicState as any).backstageCard.playerId}
-              position={(publicState as any).backstageCard.position}
-              players={players.map((p:any)=>({id:p.id,name:p.name}))}
-              canAct={true}
-              onUse={(cardType, targetPlayerId) => {
-                const bc = (publicState as any).backstageCard;
-                if (!bc) return;
-                getSocket().emit('gm:reaction_use', { sourcePlayerId: bc.playerId, cardType, targetPlayerId: targetPlayerId || null }, (ack:any) => {
-                  if (!ack?.success) console.warn('reaction use failed', ack);
-                });
-              }}
-              onDiscard={() => {
-                const bc = (publicState as any).backstageCard;
-                if (!bc) return;
-                getSocket().emit('gm:backstage_discard', { playerId: bc.playerId }, (ack:any) => {
-                  if (!ack?.success) console.warn('discard failed', ack);
-                });
-              }}
+              cardType={backstageCard.cardType}
+              ownerId={backstageCard.playerId}
+              ownerName={players.find((p: any) => p.id === backstageCard.playerId)?.name || ''}
+              position={backstageCard.position}
+              players={players}
             />
           </div>
         </div>
       )}
 
-      {showPendingCityModal && pendingLandingTile && (
-        <TourModal
-          key={`pending-${pendingCityDecision?.playerId}-${pendingCityDecision?.position}`}
-          landingTile={pendingLandingTile}
-          landingCity={pendingLandingCity}
-          actName={pendingActName}
-          winnerName={decisionPlayer?.name || 'Jugador'}
-          pendingCityDecision={pendingCityDecision}
-          decisionPlayer={decisionPlayer}
-          hypeLevel={hypeLevel}
-          winnerPlayer={decisionPlayer}
-          onClose={() => { /* bloqueado hasta decidir */ }}
-          onCityDecision={(choice: 'teaser' | 'release') => {
-            const d = (publicState as any)?.pendingCityDecision;
-            if (!d) return;
-            const s = getSocket();
-            s.emit('gm:city_decision', { playerId: d.playerId, position: d.position, choice }, (ack:any) => {
-              if (!ack?.success) console.warn('city decision failed', ack);
-            });
-          }}
-        />
-      )}
-
-      {!showPendingCityModal && showTourModal && landingTile && !isFinished && (
-        <TourModal
-          key={tourKey || 'tour'}
-          landingTile={landingTile}
-          landingCity={landingCity}
-          actName={actName}
-          winnerName={winnerName}
-          pendingCityDecision={null}
-          decisionPlayer={null}
-          hypeLevel={0}
-          winnerPlayer={winnerPlayer}
-          onClose={() => setDismissedTourKey(tourKey)}
-          onCityDecision={() => {}}
-        />
-      )}
-
       {isFinished && (
-        <div style={modalOverlay}>
-          <div className="hb-modal-card" style={{...modalCard, textAlign:'center', maxWidth:900}}>
-            <div style={{fontSize:78, marginBottom:8, filter:'drop-shadow(0 0 24px rgba(253,230,138,.35))'}}>🏆🔥</div>
-            <div style={pill('#7C3AED')}>FIN DEL SHOW</div>
-            <h2 style={{fontSize:'clamp(36px,5vw,64px)', margin:'18px 0 8px', fontWeight:900, textShadow:'0 0 40px rgba(168,85,247,.3)'}}>{gameWinner?.name || 'Ganador'}</h2>
-            <div style={{fontSize:22, opacity:.85, marginBottom:24}}>🎤 {gameWinner?.score ?? 0} puntos · leyenda del tour</div>
-            <div style={{display:'grid', gap:10, textAlign:'left'}}>
-              {rankedPlayers.map((p:any, i:number) => (
-                <div key={p.id} style={{display:'flex', justifyContent:'space-between', gap:12, padding:'14px 16px', borderRadius:14, background: i===0 ? 'rgba(253,230,138,.10)' : '#0F1530', border:'1px solid #2A335A'}}>
-                  <div style={{fontWeight:800}}>#{i+1} {p.name}</div>
-                  <div style={{fontWeight:900, color:'#FDE68A'}}>{p.score ?? 0} pts · parada {p.boardPosition ?? 0}</div>
-                </div>
-              ))}
+        <div className="hb-overlay">
+          <div role="dialog" aria-modal="true" aria-labelledby="final-title" className="hb-glass hb-panel hb-dialog wide hb-stack">
+            <div className="hb-tight hb-center">
+              <p className="hb-lead">{t('display.finished')}</p>
+              <h2 id="final-title" className="hb-h1">{fill(t('display.winner'), { player: gameWinner?.name || '' })}</h2>
             </div>
+            <ol className="hb-tight" style={{ listStyle: 'none', padding: 0 }}>
+              {rankedPlayers.map((p: any, i: number) => (
+                <li key={p.id} className="hb-well hb-between" style={{ fontSize: 20 }}>
+                  <b>{i + 1}. {p.name}</b>
+                  <span style={{ color: i === 0 ? 'var(--lamp)' : 'var(--mist)' }}>{fill(t('display.winnerPoints'), { n: p.score ?? 0 })}, {fill(t('display.finalStop'), { n: p.boardPosition ?? 0 }).toLowerCase()}</span>
+                </li>
+              ))}
+            </ol>
           </div>
         </div>
       )}
 
-      {roomCode && !audioUnlocked && (
-        <button
-          onClick={() => { void unlockAudio(); }}
-          style={{
-            position:'fixed', right:18, bottom:18, zIndex:60,
-            background:'rgba(15,23,42,.92)', color:'#F8FAFC',
-            border:'1px solid #6366F1', borderRadius:14,
-            padding:'12px 16px', fontWeight:800, cursor:'pointer',
-            boxShadow:'0 10px 30px rgba(0,0,0,.35)'
-          }}
-        >
-          🔊 Activar sonido
-        </button>
-      )}
-
-      {lastError && <div style={errorBox}>{lastError}</div>}
+      {roomCode && !audioUnlocked && <button className="hb-btn primary hb-sound" onClick={() => { void unlockAudio(); }}>{t('display.sound')}</button>}
+      <ErrorNote error={lastError} />
     </div>
   );
 }
-
-const page: React.CSSProperties = { maxWidth: 1500, margin:'0 auto', padding:'18px 22px 36px', fontFamily:'Inter, system-ui, sans-serif', color:'#F8FAFC', background:'radial-gradient(1200px 500px at 20% -10%, rgba(124,58,237,.25), transparent), radial-gradient(900px 400px at 90% 0%, rgba(236,72,153,.18), transparent)' };
-const topBar: React.CSSProperties = { display:'flex', justifyContent:'space-between', alignItems:'center', gap:16, marginBottom:12, flexWrap:'wrap' };
-const brand: React.CSSProperties = { fontSize:32, fontWeight:900, letterSpacing:1, textShadow:'0 0 30px rgba(168,85,247,.35)' };
-const grid: React.CSSProperties = { display:'grid', gridTemplateColumns:'minmax(0,1.7fr) minmax(300px,1fr)', gap:14, alignItems:'start' };
-const card: React.CSSProperties = { background:'linear-gradient(180deg, rgba(24,28,58,.96) 0%, rgba(14,18,38,.96) 100%)', padding:16, borderRadius:22, border:'1px solid rgba(124,131,255,.18)', boxShadow:'0 14px 40px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04)' };
-const label: React.CSSProperties = { fontSize:12, textTransform:'uppercase', letterSpacing:1.6, opacity:.7, fontWeight:800 };
-const btnPrimary: React.CSSProperties = { padding:'12px 20px', borderRadius:14, border:'1px solid #7C3AED', background:'linear-gradient(135deg,#7C3AED,#6366F1)', color:'#fff', fontWeight:800, cursor:'pointer', fontSize:15, boxShadow:'0 8px 24px rgba(99,102,241,.28)' };
-const optionCard = (win:boolean, wrong:boolean): React.CSSProperties => ({ display:'flex', gap:14, alignItems:'center', padding:'14px 16px', borderRadius:16, border:`1px solid ${win ? '#34D399' : wrong ? '#F87171' : 'rgba(124,131,255,.25)'}`, background: win ? 'linear-gradient(135deg,rgba(16,185,129,.22),rgba(16,185,129,.08))' : wrong ? 'linear-gradient(135deg,rgba(239,68,68,.22),rgba(239,68,68,.08))' : 'linear-gradient(135deg,rgba(37,45,90,.9),rgba(18,24,48,.95))', fontWeight:800, minHeight:56, boxShadow: win ? '0 0 0 1px rgba(52,211,153,.2), 0 10px 24px rgba(16,185,129,.12)' : '0 6px 18px rgba(0,0,0,.18)' });
-const optionLetter = (win:boolean, wrong:boolean): React.CSSProperties => ({ width:46, height:46, borderRadius:14, display:'inline-flex', alignItems:'center', justifyContent:'center', background: win ? 'linear-gradient(135deg,#10B981,#34D399)' : wrong ? 'linear-gradient(135deg,#EF4444,#FB7185)' : 'linear-gradient(135deg,#6366F1,#8B5CF6)', color:'#fff', fontWeight:900, flex:'0 0 auto', fontSize:20, boxShadow:'0 8px 18px rgba(0,0,0,.2)' });
-const playerRow = (leader:boolean): React.CSSProperties => ({ background: leader ? 'linear-gradient(135deg,rgba(253,230,138,.14),rgba(124,58,237,.10))' : 'rgba(15,21,48,.9)', border:`1px solid ${leader ? '#FDE68A66' : 'rgba(124,131,255,.18)'}`, borderRadius:18, padding:14, display:'flex', justifyContent:'space-between', alignItems:'center' });
-const avatar: React.CSSProperties = { width:50, height:50, borderRadius:16, background:'linear-gradient(135deg,#7C3AED,#EC4899)', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:900, fontSize:22, boxShadow:'0 8px 18px rgba(124,58,237,.28)' };
-const miniPill = (bg:string): React.CSSProperties => ({ background:bg, padding:'5px 10px', borderRadius:999, fontSize:11, fontWeight:800, border:'1px solid rgba(255,255,255,.08)', whiteSpace:'nowrap' });
-const pill = (bg:string): React.CSSProperties => ({ background:bg, padding:'9px 14px', borderRadius:999, fontSize:13, fontWeight:800, border:'1px solid rgba(255,255,255,.08)' });
-const manualBox: React.CSSProperties = { marginTop:10, padding:16, borderRadius:14, background:'#2a2230', border:'1px solid #7c3f58', color:'#FBCFE8', fontSize:16 };
-const resultBanner = (ok:boolean): React.CSSProperties => ({ marginTop:18, padding:'16px 18px', borderRadius:14, background: ok ? 'rgba(16,185,129,.16)' : 'rgba(239,68,68,.14)', border:`1px solid ${ok ? '#34D399' : '#F87171'}`, fontSize:24, fontWeight:700 });
-const errorBox: React.CSSProperties = { marginTop:16, padding:'12px 14px', borderRadius:12, background:'rgba(239,68,68,.12)', border:'1px solid #F87171', color:'#FCA5A5' };
-const modalOverlay: React.CSSProperties = { position:'fixed', inset:0, background:'rgba(5,8,20,.78)', display:'flex', alignItems:'center', justifyContent:'center', padding:24, zIndex:50 };
-const modalCard: React.CSSProperties = { width:'min(1100px, 100%)', maxHeight:'90vh', overflow:'auto', background:'linear-gradient(180deg, #1B1240 0%, #12182d 100%)', border:'1px solid #5B4BC4', borderRadius:28, padding:28, boxShadow:'0 30px 80px rgba(0,0,0,.45)' };

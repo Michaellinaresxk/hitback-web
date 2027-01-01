@@ -63,18 +63,14 @@ export function getSocket() {
     const rn = st?.currentRound?.roundNumber ?? null;
     const sid = st?.sessionId || null;
     const looksValid = !!sid || Array.isArray(st.players) || !!st.status;
-    console.log('[web] room:state', { sid, status: st.status, round: st.round, currentRound: st.currentRound?.roundNumber ?? null, hasCurrentRound: !!st.currentRound, players: st.players?.map((p:any)=>({id:p.id,score:p.score,boardPosition:p.boardPosition})), looksValid });
     if (!looksValid) {
-      console.log('[web] ignoring invalid room:state');
       return;
     }
     // ignore bogus resets to null session after we already have one
     if (!sid && lastSession) {
-      console.log('[web] ignoring null-session state after bound session');
       return;
     }
     if ((sid && sid !== lastSession) || (rn !== null && rn !== lastRound)) {
-      console.log('[web] clearing lastAnswer due to session/round change', { sid, lastSession, rn, lastRound });
       useRoomStore.getState().setLastAnswer(null);
       if (rn !== null) lastRound = rn;
       if (sid) lastSession = sid;
@@ -84,9 +80,9 @@ export function getSocket() {
     useRoomStore.getState().setPublicState(st);
   });
   socket.on('round:phase', (m) => useRoomStore.getState().setPhase(`${m.phase} (${m.roundId})`));
-  socket.on('round:answer_result', (m) => { console.log('[web] round:answer_result', m); useRoomStore.getState().setLastAnswer(m); });
-  socket.on('round:audio_play', () => { console.log('[web] round:audio_play'); window.dispatchEvent(new CustomEvent('hitback:play-audio')); });
-  socket.on('tour:show_venue', () => { console.log('[web] tour:show_venue'); window.dispatchEvent(new CustomEvent('hitback:tour-venue')); });
+  socket.on('round:answer_result', (m) => { useRoomStore.getState().setLastAnswer(m); });
+  socket.on('round:audio_play', () => { window.dispatchEvent(new CustomEvent('hitback:play-audio')); });
+  socket.on('tour:show_venue', () => { window.dispatchEvent(new CustomEvent('hitback:tour-venue')); });
   socket.on('buzz:ranking', (m) => useRoomStore.getState().setRanking(m.ranking || []));
   socket.on('buzz:accepted', (m) => useRoomStore.getState().setPhase(`buzz accepted #${m.rank}`));
   socket.on('buzz:rejected', (m) => useRoomStore.getState().setError(`Buzz rechazado: ${m.code}`));
@@ -147,6 +143,19 @@ export async function sendPlayerBet(tokenValue: number) {
       } else {
         useRoomStore.getState().setError(null);
       }
+      resolve(ack);
+    });
+  });
+}
+
+type PlayerAction = 'gm:city_decision' | 'gm:reaction_use';
+
+/** City and backstage actions. The server only accepts them from the player they belong to. */
+export async function sendPlayerAction(event: PlayerAction, payload: Record<string, unknown>) {
+  const s = getSocket();
+  return new Promise<any>((resolve) => {
+    s.emit(event, payload, (ack: any) => {
+      useRoomStore.getState().setError(ack?.success ? null : (ack?.error?.message || ack?.error?.code || 'No se pudo completar la acción'));
       resolve(ack);
     });
   });
