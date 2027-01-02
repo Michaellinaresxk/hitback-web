@@ -37,7 +37,7 @@ export default function RulesPage() {
       </section>
       <section className="hb-row">
         <h2 className="hb-h2">{t('rules.ready')}</h2>
-        <Link to="/sala" className="hb-btn primary">{t('rules.play')}</Link>
+        <Link to="/tv" className="hb-btn primary">{t('rules.play')}</Link>
       </section>
     </div>
   );

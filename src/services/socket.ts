@@ -29,7 +29,7 @@ export function loadDisplayToken(roomCode: string): string | null {
 // Only for this tab: after a reload the TV can go back to the game it was showing.
 const DISPLAY_ROOM_KEY = 'hitback:displayRoom';
 export function saveDisplayRoom(roomCode: string | null) {
-  try { if (roomCode) sessionStorage.setItem(DISPLAY_ROOM_KEY, roomCode); else sessionStorage.removeItem(DISPLAY_ROOM_KEY); } catch { /* storage may be blocked: the TV just won't offer the way back */ }
+  try { if (roomCode) sessionStorage.setItem(DISPLAY_ROOM_KEY, roomCode); else sessionStorage.removeItem(DISPLAY_ROOM_KEY); } catch { /* storage may be blocked: the TV just opens a new room */ }
 }
 export function loadDisplayRoom(): string | null {
   try { return sessionStorage.getItem(DISPLAY_ROOM_KEY); } catch { return null; }
@@ -91,6 +91,7 @@ export function getSocket() {
   socket.on('round:answer_result', (m) => { useRoomStore.getState().setLastAnswer(m); });
   socket.on('round:audio_play', () => { window.dispatchEvent(new CustomEvent('hitback:play-audio')); });
   socket.on('tour:show_venue', () => { window.dispatchEvent(new CustomEvent('hitback:tour-venue')); });
+  socket.on('room:closed', () => { window.dispatchEvent(new CustomEvent('hitback:room-closed')); });
   socket.on('buzz:ranking', (m) => useRoomStore.getState().setRanking(m.ranking || []));
   socket.on('buzz:accepted', (m) => useRoomStore.getState().setPhase(`buzz accepted #${m.rank}`));
   socket.on('buzz:rejected', (m) => useRoomStore.getState().setError(`Buzz rechazado: ${m.code}`));
@@ -180,4 +181,11 @@ export async function fetchRoomInfo(roomCode: string) {
   const data = await res.json();
   if (!res.ok || !data?.success) throw new Error(data?.error || 'No se pudo cargar la sala');
   return data.room as { roomCode:string; sessionId:string|null; sessionBound:boolean; status:string; gmConnected:boolean; players:Array<{id:string;name:string;connected:boolean;claimed:boolean;score:number}> };
+}
+
+export async function createRoom(): Promise<string> {
+  const res = await fetch(`${URL}/api/v2/game/realtime/room`, { method: 'POST' });
+  const data = await res.json();
+  if (!data?.success) throw new Error(data?.error || 'create failed');
+  return data.roomCode;
 }

@@ -27,6 +27,7 @@ export type GameAward = { playerId: string; awardId: string };
 /** What happened with B-SIDE in the last resolved round. */
 export type BSideEvent = { round: number; comebackId: string | null; activatedIds: string[] };
 export type PublicState = {
+  language?: 'es' | 'en' | 'pl' | null;
   sessionId: string; roomCode: string; status: string; mode?: string; round: number;
   players: Array<{ id: string; name: string; score: number; boardPosition: number; hype?: number; connected?: boolean; isFrozen?: boolean; availableTokens?: number[]; effects?: PlayerEffects }>;
   currentRound?: { roundNumber?: number; status?: string; bets?: Record<string, RoundBet>; question?: { type?: string; text?: string; options?: any[]; points?: number; icon?: string }; track?: { id?: string; title?: string; artist?: string; audioUrl?: string | null; audioSource?: string | null } } | null;

@@ -1,7 +1,7 @@
 import type { PublicState } from '../types';
 
 /** How long the TV shows each B-SIDE moment. Same value in the Expo app (StreamingControl). */
-export const BSIDE_MS = 4500;
+export const BSIDE_MS = 11000;
 
 export type BSideMoment = { kind: 'back' | 'in'; playerIds: string[] };
 

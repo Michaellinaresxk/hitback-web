@@ -19,7 +19,7 @@ function Layout({ children }: { children: ReactNode }) {
           <Link to="/" className="hb-logo">HITBACK</Link>
           <nav className="hb-nav" aria-label={t('nav.main')}>
             <NavLink to="/" end>{t('nav.home')}</NavLink>
-            <NavLink to="/sala">{t('nav.tv')}</NavLink>
+            <NavLink to="/tv">{t('nav.tv')}</NavLink>
             <NavLink to="/join">{t('nav.join')}</NavLink>
             <NavLink to="/reglas">{t('nav.manual')}</NavLink>
           </nav>
@@ -34,12 +34,23 @@ function Layout({ children }: { children: ReactNode }) {
   );
 }
 
+/** The TV: nothing to press here, the GM runs everything from the app. */
+function TvLayout({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <div className="hb-scene"><Vinyl /></div>
+      <div className="hb-shell"><main className="hb-main hb-tv">{children}</main></div>
+    </>
+  );
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Layout><HomePage /></Layout>} />
-        <Route path="/sala" element={<Layout><GameDisplay /></Layout>} />
+        <Route path="/tv" element={<TvLayout><GameDisplay /></TvLayout>} />
+        <Route path="/sala" element={<Navigate to="/tv" replace />} />
         <Route path="/reglas" element={<Layout><RulesPage /></Layout>} />
         <Route path="/join" element={<Layout><JoinPage /></Layout>} />
         <Route path="/play" element={<Layout><PlayerPage /></Layout>} />
@@ -59,7 +70,7 @@ function HomePage() {
           <h1 className="hb-h1">{t('home.title')}</h1>
           <p className="hb-lead">{t('home.lead')}</p>
           <div className="hb-row">
-            <Link to="/sala" className="hb-btn primary">{t('home.ctaTv')}</Link>
+            <Link to="/tv" className="hb-btn primary">{t('home.ctaTv')}</Link>
             <Link to="/join" className="hb-btn">{t('home.ctaJoin')}</Link>
           </div>
           <p className="hb-muted hb-small">{t('home.facts')}</p>
@@ -93,7 +104,7 @@ function HomePage() {
       <section className="hb-stack">
         <h2 className="hb-h2">{t('home.readyTitle')}</h2>
         <div className="hb-row">
-          <Link to="/sala" className="hb-btn primary">{t('home.ctaTv')}</Link>
+          <Link to="/tv" className="hb-btn primary">{t('home.ctaTv')}</Link>
           <Link to="/reglas" className="hb-btn">{t('home.fullManual')}</Link>
         </div>
       </section>

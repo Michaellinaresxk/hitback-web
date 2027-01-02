@@ -8,7 +8,7 @@ import ReactionResult from '../components/ReactionResult';
 import ErrorNote from '../components/ErrorNote';
 import { useI18n } from '../i18n/useI18n';
 import { fill, reactionInvolves } from '../utils/reactionEffects';
-import { solutionText } from '../utils/roundResult';
+import { solutionText, timeText, type Answer } from '../utils/roundResult';
 import { getCity, tileAt } from '../utils/tourCity';
 
 export default function PlayerPage() {
@@ -220,9 +220,15 @@ export default function PlayerPage() {
     }
     if (publicState?.backstageCard) return message(fill(t('player.otherBackstage'), { player: nameOf(publicState.backstageCard.playerId) }), t('player.watchTv'));
     const solution = solutionText(t, lastAnswer?.solution);
-    if (iWon) return message(fill(t('player.won'), { points: lastAnswer?.pointsAwarded ?? 0 }), solution || t('player.wait'), 'hb-ok');
-    if (someoneElseWon) return message(fill(t('player.lost'), { player: winnerName || t('player.someone') }), solution || t('player.wait'));
-    if (roundResolved) return message(t('player.noWinner'), solution || t('player.wait'));
+    const answers: Answer[] = lastAnswer?.answers || [];
+    const mine = answers.find((a) => a.playerId === playerId);
+    const first = answers.find((a) => a.playerId === lastAnswer?.winnerId);
+    const myTime = mine?.elapsedMs === undefined ? null : fill(t('player.time'), { time: timeText(lang, mine.elapsedMs) });
+    const detail = [solution || t('player.wait'), myTime].filter(Boolean).join(' ');
+    if (iWon) return message(fill(t('player.won'), { points: lastAnswer?.pointsAwarded ?? 0 }), detail, 'hb-ok');
+    if (mine?.isCorrect && first) return message(fill(t('player.rightLate'), { player: nameOf(first.playerId), time: timeText(lang, mine.atMs - first.atMs) }), detail, 'hb-ok');
+    if (someoneElseWon) return message(fill(t('player.lost'), { player: winnerName || t('player.someone') }), detail);
+    if (roundResolved) return message(t('player.noWinner'), detail);
     return message(t('player.ready'), t(publicState?.status === 'playing' ? 'player.wait' : 'player.waitGm'));
   };
 

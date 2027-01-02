@@ -111,7 +111,7 @@ export default function JoinPage() {
       {!search.get('code') && (
         <section className="hb-stack" style={{ padding: 18 }}>
           <div className="hb-tight"><h2 className="hb-h3">{t('join.hostTitle')}</h2><p className="hb-muted">{t('join.hostDesc')}</p></div>
-          <div><Link to="/sala" className="hb-btn">{t('join.hostCta')}</Link></div>
+          <div><Link to="/tv" className="hb-btn">{t('join.hostCta')}</Link></div>
         </section>
       )}
     </div>

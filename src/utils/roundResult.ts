@@ -21,3 +21,20 @@ export function bonusTexts(t: Translate, bonuses: Bonus[] | undefined, nameOf: (
     .filter((bonus) => BONUS_TEXT[bonus.type])
     .map((bonus) => fill(t(BONUS_TEXT[bonus.type]), { player: nameOf(bonus.playerId), n: bonus.points }));
 }
+
+export type Answer = { playerId: string; optionId: string; isCorrect: boolean; atMs: number; elapsedMs?: number };
+
+/** To the millisecond: it is what settles who was first. */
+export function timeText(lang: string, ms: number) {
+  const seconds = (ms / 1000).toFixed(3);
+  return `${lang === 'en' ? seconds : seconds.replace('.', ',')} s`;
+}
+
+/** Everybody else who was right, and how much later than the winner. Answers come in order of arrival. */
+export function alsoRightText(t: Translate, lang: string, answers: Answer[] | undefined, winnerId: string | null | undefined, nameOf: (id: string) => string) {
+  const first = answers?.find((a) => a.playerId === winnerId);
+  const others = (answers || []).filter((a) => a.isCorrect && a.playerId !== winnerId);
+  if (!first || others.length === 0) return null;
+  const players = others.map((a) => fill(t('display.later'), { player: nameOf(a.playerId), time: timeText(lang, a.atMs - first.atMs) })).join(', ');
+  return fill(t('display.alsoRight'), { players });
+}
